@@ -1,0 +1,13 @@
+City Care Hospital - Discharge Note (SYNTHETIC SAMPLE)
+
+Patient Name: Vikram Rao
+Patient ID: UHID-88123
+DOB: 02/11/1990
+Mobile: +91 91234 56789
+Aadhaar: 2345 6789 0124
+Address: 221, MG Road, Indiranagar, Bengaluru, Karnataka - 560038
+
+Diagnosis: Acute bronchitis. Prescribed a 5 day course of antibiotics.
+Follow-up visit on 03 Dec 2026 at 10:30 AM.
+Please bring previous reports and continue the inhaler twice daily.
+Contact Dr. Meera Nair for any queries.

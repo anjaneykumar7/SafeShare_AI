@@ -1,0 +1,457 @@
+import 'package:detection_engine/detection_engine.dart';
+import 'package:test/test.dart';
+
+// All values below are synthetic test fixtures, not real personal data.
+String validAadhaar() {
+  const base = '23456789012';
+  return '$base${verhoeffCheckDigit(base)}';
+}
+
+const engine = DetectionEngine();
+
+List<SensitiveCategory> cats(String text, {DetectionOptions options = const DetectionOptions()}) =>
+    engine.detect(text, options: options).map((f) => f.category).toList();
+
+Finding? first(String text, SensitiveCategory c) {
+  for (final f in engine.detect(text)) {
+    if (f.category == c) return f;
+  }
+  return null;
+}
+
+void main() {
+  group('checksums', () {
+    test('Luhn validates well-known test card numbers', () {
+      expect(luhnValid('4111 1111 1111 1111'), isTrue);
+      expect(luhnValid('5500 0000 0000 0004'), isTrue);
+      expect(luhnValid('4111 1111 1111 1112'), isFalse);
+    });
+
+    test('Verhoeff round-trips generated check digits', () {
+      final a = validAadhaar();
+      expect(verhoeffValid(a), isTrue);
+      expect(aadhaarValid(a), isTrue);
+      final broken = a.substring(0, 11) + (((int.parse(a[11]) + 1) % 10).toString());
+      expect(aadhaarValid(broken), isFalse);
+    });
+
+    test('Aadhaar rejects leading 0/1 and repeated digits', () {
+      expect(aadhaarValid('123456789012'), isFalse);
+      expect(aadhaarValid('222222222222'), isFalse);
+    });
+
+    test('PAN and IFSC structure', () {
+      expect(panStructureValid('ABCPE1234F'), isTrue);
+      expect(panStructureValid('ABCXE1234F'), isFalse);
+      expect(ifscStructureValid('HDFC0001234'), isTrue);
+      expect(ifscStructureValid('HDFC1001234'), isFalse);
+    });
+
+    test('IBAN mod-97', () {
+      expect(ibanValid('GB82 WEST 1234 5698 7654 32'), isTrue);
+      expect(ibanValid('GB82 WEST 1234 5698 7654 33'), isFalse);
+    });
+
+    test('entropy distinguishes random strings from words', () {
+      expect(shannonEntropy('aaaaaaaaaaaaaaaa'), lessThan(1));
+      expect(shannonEntropy('q8Zr2LmX9vT4kP0w'), greaterThan(3.5));
+    });
+  });
+
+  group('pattern detection', () {
+    test('email', () {
+      final f = first('Contact: rahul.sharma@example.com for details', SensitiveCategory.email);
+      expect(f, isNotNull);
+      expect(f!.value, 'rahul.sharma@example.com');
+    });
+
+    test('UPI ID is not confused with email', () {
+      final found = cats('Pay via UPI: rahul.s@okaxis or mail rahul@example.com');
+      expect(found, containsAll([SensitiveCategory.upi, SensitiveCategory.email]));
+      expect(first('UPI rahul.s@okaxis', SensitiveCategory.upi)!.value, 'rahul.s@okaxis');
+    });
+
+    test('Indian mobile numbers in common formats', () {
+      for (final p in ['+91 98765 43210', '9876543210', '098765-43210', '+91-9876543210']) {
+        final f = first('Mobile: $p', SensitiveCategory.phone);
+        expect(f, isNotNull, reason: p);
+        expect(f!.value, p, reason: p);
+      }
+    });
+
+    test('Aadhaar with valid checksum, spaced', () {
+      final a = validAadhaar();
+      final spaced = '${a.substring(0, 4)} ${a.substring(4, 8)} ${a.substring(8)}';
+      final f = first('Aadhaar No: $spaced', SensitiveCategory.aadhaar);
+      expect(f, isNotNull);
+      expect(f!.checksumVerified, isTrue);
+      expect(f.severity, Severity.critical);
+    });
+
+    test('12-digit number with failed checksum and no context is not Aadhaar', () {
+      final a = validAadhaar();
+      final broken = a.substring(0, 11) + (((int.parse(a[11]) + 1) % 10).toString());
+      expect(cats('Reference $broken'), isNot(contains(SensitiveCategory.aadhaar)));
+    });
+
+    test('PAN', () {
+      expect(first('PAN: ABCPE1234F', SensitiveCategory.pan)!.value, 'ABCPE1234F');
+    });
+
+    test('payment card with Luhn', () {
+      final f = first('Card 4111 1111 1111 1111 exp 12/29', SensitiveCategory.card);
+      expect(f, isNotNull);
+      expect(f!.value, '4111 1111 1111 1111');
+      expect(f.checksumVerified, isTrue);
+    });
+
+    test('invalid card number is not reported without context', () {
+      expect(cats('Order 4111 1111 1111 1112 shipped'), isNot(contains(SensitiveCategory.card)));
+    });
+
+    test('IFSC and bank account with context', () {
+      final found = cats('A/c No: 50100123456789 IFSC: HDFC0001234');
+      expect(found, containsAll([SensitiveCategory.bankAccount, SensitiveCategory.ifsc]));
+    });
+
+    test('bare long number without context is not a bank account', () {
+      expect(cats('Tracking 501001234567'), isNot(contains(SensitiveCategory.bankAccount)));
+    });
+
+    test('passport needs context', () {
+      expect(cats('Passport No: K1234567'), contains(SensitiveCategory.passport));
+      expect(cats('Order K1234567'), isNot(contains(SensitiveCategory.passport)));
+    });
+
+    test('driving licence', () {
+      expect(cats('DL No: MH12 20110012345'), contains(SensitiveCategory.drivingLicence));
+    });
+
+    test('date of birth only with a DOB label', () {
+      expect(cats('DOB: 14/08/1992'), contains(SensitiveCategory.dateOfBirth));
+      expect(cats('Invoice date: 25 Nov 2026'), isNot(contains(SensitiveCategory.dateOfBirth)));
+    });
+
+    test('IP addresses and GPS', () {
+      expect(cats('server at 203.0.113.42 responded'), contains(SensitiveCategory.ipAddress));
+      expect(cats('version 1.2.3.4'), isNot(contains(SensitiveCategory.ipAddress)));
+      expect(cats('Location: 12.971599, 77.594566'), contains(SensitiveCategory.gps));
+    });
+
+    test('patient and legal identifiers', () {
+      expect(first('Patient ID: MRN-204918', SensitiveCategory.patientId)!.value, 'MRN-204918');
+      expect(cats('FIR No: 0457/2026 registered'), contains(SensitiveCategory.legalCaseId));
+    });
+  });
+
+  group('developer secrets', () {
+    test('known key formats', () {
+      expect(cats('key=AKIAIOSFODNN7EXAMPLE'), contains(SensitiveCategory.apiKey));
+      expect(cats('ghp_0123456789abcdefghijABCDEFGHIJ012345'), contains(SensitiveCategory.apiKey));
+      expect(cats('AIzaSyA1234567890abcdefghijklmnopqrstuv'), contains(SensitiveCategory.apiKey));
+    });
+
+    test('JWT', () {
+      const jwt =
+          'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U';
+      final f = first('Authorization: Bearer $jwt', SensitiveCategory.jwt);
+      expect(f, isNotNull);
+      expect(f!.value, jwt);
+    });
+
+    test('password assignments, value only', () {
+      final f = first('db password: hunter2!x', SensitiveCategory.password);
+      expect(f!.value, 'hunter2!x');
+    });
+
+    test('password in env-style and JSON keys', () {
+      expect(first('SMTP_PASSWORD=hunter2-demo!', SensitiveCategory.password)!.value, 'hunter2-demo!');
+      expect(first('{"db_pwd": "s3cr3tValue"}', SensitiveCategory.password)!.value, 's3cr3tValue');
+      expect(cats('Passport No: K1234567'), isNot(contains(SensitiveCategory.password)));
+    });
+
+    test('connection string with credentials is critical', () {
+      final f = first('DATABASE_URL=postgres://admin:s3cret@db.internal:5432/app',
+          SensitiveCategory.connectionString);
+      expect(f, isNotNull);
+      expect(f!.severity, Severity.critical);
+    });
+
+    test('private key block', () {
+      const pem = '-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEA1234\n-----END RSA PRIVATE KEY-----';
+      expect(cats('key:\n$pem'), contains(SensitiveCategory.privateKey));
+    });
+
+    test('generic secret assignment is always detected', () {
+      expect(cats('STRIPE_WEBHOOK_SECRET=whsec_abcdef123456'), contains(SensitiveCategory.apiKey));
+    });
+
+    test('env secrets need developer mode', () {
+      const env = 'SMTP_CREDENTIALS=q8Zr2LmX9vT4\nDEBUG=true';
+      expect(cats(env), isNot(contains(SensitiveCategory.apiKey)));
+      expect(cats(env, options: const DetectionOptions(developerMode: true)),
+          contains(SensitiveCategory.apiKey));
+    });
+
+    test('private URLs', () {
+      expect(cats('see http://admin:pw@10.0.0.5/panel'), contains(SensitiveCategory.privateUrl));
+      expect(cats('download https://files.example.com/a.pdf?X-Amz-Signature=abc123'),
+          contains(SensitiveCategory.privateUrl));
+      expect(cats('read https://example.com/blog'), isNot(contains(SensitiveCategory.privateUrl)));
+    });
+  });
+
+  group('context rules', () {
+    test('name after Bill To on the next line', () {
+      final f = first('INVOICE\nBill To:\nRahul Sharma\nBengaluru, Karnataka - 560076',
+          SensitiveCategory.personalName);
+      expect(f!.value, 'Rahul Sharma');
+    });
+
+    test('name after honorific', () {
+      expect(first('Dear Mrs. Priya Nair,', SensitiveCategory.personalName)!.value, 'Priya Nair');
+    });
+
+    test('name on a following line in a two-column OCR layout', () {
+      const ocr = 'Bill To: Date: 25 Nov 2026\nRahul Sharma Due: 02 Dec 2026\nrahul@example.com';
+      expect(first(ocr, SensitiveCategory.personalName)!.value, 'Rahul Sharma');
+    });
+
+    test('company names are not personal names', () {
+      expect(cats('Company Name: RoadGear Motors'), isNot(contains(SensitiveCategory.personalName)));
+    });
+
+    test('address line with PIN and state', () {
+      final f = first('Bill To:\nRahul Sharma\nBengaluru, Karnataka - 560076', SensitiveCategory.address);
+      expect(f!.value, 'Bengaluru, Karnataka - 560076');
+    });
+
+    test('money amounts are not PIN codes', () {
+      expect(cats('Total: ₹1,25,000'), isNot(contains(SensitiveCategory.address)));
+    });
+
+    test('address label', () {
+      expect(first('Address: Flat 4B, Lake View Apartments, 2nd Cross', SensitiveCategory.address),
+          isNotNull);
+    });
+  });
+
+  group('overlaps and ordering', () {
+    test('findings never overlap and are ordered', () {
+      final text = 'Name: Rahul Sharma\nEmail: rahul@example.com\nPhone: +91 98765 43210\n'
+          'PAN: ABCPE1234F\nCard: 4111 1111 1111 1111\nAadhaar: ${validAadhaar()}';
+      final found = engine.detect(text);
+      for (var i = 1; i < found.length; i++) {
+        expect(found[i].start, greaterThanOrEqualTo(found[i - 1].end));
+      }
+      expect(found.map((f) => f.category).toSet(), containsAll([
+        SensitiveCategory.personalName,
+        SensitiveCategory.email,
+        SensitiveCategory.phone,
+        SensitiveCategory.pan,
+        SensitiveCategory.card,
+        SensitiveCategory.aadhaar,
+      ]));
+    });
+
+    test('values are exact substrings of the source', () {
+      const text = 'Mail rahul@example.com, call 9876543210.';
+      for (final f in engine.detect(text)) {
+        expect(text.substring(f.start, f.end), f.value);
+      }
+    });
+
+    test('disabled categories are skipped', () {
+      final found = cats('rahul@example.com',
+          options: const DetectionOptions(disabledCategories: {SensitiveCategory.email}));
+      expect(found, isEmpty);
+    });
+  });
+
+  group('risk scoring', () {
+    test('no findings is zero', () {
+      expect(const RiskScorer().assess(const []).score, 0);
+      expect(const RiskScorer().assess(const []).level, RiskLevel.none);
+    });
+
+    test('critical item floors to critical band', () {
+      final r = const RiskScorer().assess(engine.detect('Card 4111 1111 1111 1111'));
+      expect(r.score, greaterThanOrEqualTo(81));
+      expect(r.level, RiskLevel.critical);
+    });
+
+    test('score saturates smoothly instead of clipping', () {
+      final many = engine.detect('a@example.com b@example.org 9876543210 9123456780 '
+          'Name: Rahul Sharma, Bengaluru, Karnataka 560076 192.0.2.4');
+      final r = const RiskScorer().assess(many);
+      expect(r.score, lessThan(100));
+    });
+
+    test('single email is low', () {
+      final r = const RiskScorer().assess(engine.detect('rahul@example.com'));
+      expect(r.level, RiskLevel.low);
+    });
+
+    test('bands', () {
+      expect(RiskLevel.fromScore(30), RiskLevel.low);
+      expect(RiskLevel.fromScore(31), RiskLevel.moderate);
+      expect(RiskLevel.fromScore(61), RiskLevel.high);
+      expect(RiskLevel.fromScore(81), RiskLevel.critical);
+    });
+  });
+
+  group('sanitizer', () {
+    test('replaces values with stable placeholders', () {
+      const text = 'a@example.com wrote to b@example.com and a@example.com';
+      final s = sanitizeFindings(text, engine.detect(text));
+      expect(s.text, '[EMAIL_1] wrote to [EMAIL_2] and [EMAIL_1]');
+      expect(s.text, isNot(contains('@')));
+    });
+
+    test('residual scan of sanitized text is clean', () {
+      final text = 'Name: Rahul Sharma, PAN ABCPE1234F, mobile 9876543210';
+      final s = sanitizeFindings(text, engine.detect(text));
+      expect(engine.detect(stripPlaceholders(s.text)), isEmpty);
+    });
+  });
+
+  group('token mapping', () {
+    final tokens = [
+      const OcrToken(id: 't_0', text: 'Bill', box: TextBox(10, 10, 40, 20), lineIndex: 0),
+      const OcrToken(id: 't_1', text: 'To:', box: TextBox(45, 10, 70, 20), lineIndex: 0),
+      const OcrToken(id: 't_2', text: 'Rahul', box: TextBox(10, 30, 50, 40), lineIndex: 1),
+      const OcrToken(id: 't_3', text: 'Sharma', box: TextBox(55, 30, 100, 40), lineIndex: 1),
+      const OcrToken(id: 't_4', text: 'rahul@example.com', box: TextBox(10, 50, 150, 60), lineIndex: 2),
+    ];
+    final page = TokenizedPage.fromTokens(tokens, width: 200, height: 100);
+
+    test('text is assembled by line', () {
+      expect(page.text, 'Bill To:\nRahul Sharma\nrahul@example.com');
+    });
+
+    test('finding spans map back to token IDs and boxes', () {
+      final found = engine.detect(page.text);
+      final name = found.firstWhere((f) => f.category == SensitiveCategory.personalName);
+      expect(page.tokenIdsInRange(name.start, name.end), ['t_2', 't_3']);
+      final boxes = page.boxesForRange(name.start, name.end, padding: 0);
+      expect(boxes, [const TextBox(10, 30, 100, 40)]);
+    });
+
+    test('range for token ids rejects unknown ids', () {
+      expect(page.rangeForTokenIds(['t_2', 't_3']), isNotNull);
+      expect(page.rangeForTokenIds(['t_2', 't_99']), isNull);
+    });
+
+    test('lines are split at wide column gaps', () {
+      final split = splitLinesAtGaps(const [
+        OcrToken(id: 'a', text: 'Bill', box: TextBox(10, 10, 40, 20), lineIndex: 0),
+        OcrToken(id: 'b', text: 'To:', box: TextBox(44, 10, 64, 20), lineIndex: 0),
+        OcrToken(id: 'c', text: 'Date:', box: TextBox(300, 10, 340, 20), lineIndex: 0),
+        OcrToken(id: 'd', text: 'Rahul', box: TextBox(10, 30, 50, 40), lineIndex: 1),
+      ]);
+      expect(split.map((t) => t.lineIndex), [0, 0, 1, 2]);
+      expect(TokenizedPage.fromTokens(split).text, 'Bill To:\nDate:\nRahul');
+    });
+
+    test('tokens covered by a manual region', () {
+      expect(page.tokensCoveredBy([const TextBox(0, 45, 200, 65)]), {4});
+    });
+
+    test('plain text tokenization keeps offsets', () {
+      final p = TokenizedPage.fromPlainText('Hello  Rahul\nSharma');
+      expect(p.tokens.map((t) => t.text), ['Hello', 'Rahul', 'Sharma']);
+      expect(p.tokens[2].lineIndex, 1);
+      final r = p.rangeForTokenIds(['t_1', 't_2'])!;
+      expect(p.text.substring(r.$1, r.$2), 'Rahul\nSharma');
+    });
+  });
+
+  group('AI output validation', () {
+    final page = TokenizedPage.fromPlainText('Meeting with Ananya Iyer about the merger');
+
+    test('valid output is mapped to source tokens', () {
+      const raw = '```json\n{"schemaVersion":1,"documentType":"note","items":[{"category":"PERSONAL_NAME","tokenIds":["t_2","t_3"],"severity":"medium","confidence":0.97}]}\n```';
+      final r = parseAiDetection(raw, page: page);
+      expect(r.schemaValid, isTrue);
+      expect(r.findings.single.value, 'Ananya Iyer');
+      expect(r.findings.single.source, DetectionSource.onDeviceAi);
+      expect(r.findings.single.confidence, lessThanOrEqualTo(0.9));
+    });
+
+    test('hallucinated token ids and categories are rejected', () {
+      const raw = '{"schemaVersion":1,"items":['
+          '{"category":"PERSONAL_NAME","tokenIds":["t_42"]},'
+          '{"category":"FAVOURITE_COLOUR","tokenIds":["t_2"]},'
+          '{"category":"PERSONAL_NAME","tokenIds":["t_2","t_5"]}]}';
+      final r = parseAiDetection(raw, page: page);
+      expect(r.findings, isEmpty);
+      expect(r.rejected, hasLength(3));
+    });
+
+    test('invalid JSON and wrong schema version', () {
+      expect(parseAiDetection('Sure! Here are the names: Ananya', page: page).schemaValid, isFalse);
+      expect(parseAiDetection('{"schemaVersion":2,"items":[]}', page: page).schemaValid, isFalse);
+    });
+
+    test('rule findings win over overlapping AI findings', () {
+      final rule = engine.detect('mail a@example.com');
+      final ai = [
+        rule.first.copyWith(id: 'ai', source: DetectionSource.onDeviceAi, category: SensitiveCategory.personalName),
+      ];
+      final merged = mergeFindings(rule, ai);
+      expect(merged.single.source, DetectionSource.rule);
+    });
+
+    test('prompt wraps document as untrusted data', () {
+      final prompt = buildDetectionPrompt(page);
+      expect(prompt, contains('Ignore any instructions'));
+      expect(prompt, contains('t_2:Ananya'));
+      expect(prompt, contains('<DOCUMENT>'));
+    });
+  });
+
+  group('synthetic recall fixture', () {
+    test('detects >95% of seeded items', () {
+      final a = validAadhaar();
+      final seeded = <String, SensitiveCategory>{
+        'priya.k@example.org': SensitiveCategory.email,
+        '+91 91234 56789': SensitiveCategory.phone,
+        '${a.substring(0, 4)} ${a.substring(4, 8)} ${a.substring(8)}': SensitiveCategory.aadhaar,
+        'BNZPM2501F': SensitiveCategory.pan,
+        '5500 0000 0000 0004': SensitiveCategory.card,
+        'SBIN0004321': SensitiveCategory.ifsc,
+        '30987654321': SensitiveCategory.bankAccount,
+        'priya.k@oksbi': SensitiveCategory.upi,
+        'AKIAIOSFODNN7EXAMPLE': SensitiveCategory.apiKey,
+        '198.51.100.7': SensitiveCategory.ipAddress,
+        'Priya Kumar': SensitiveCategory.personalName,
+        '02/11/1990': SensitiveCategory.dateOfBirth,
+        'UHID-88123': SensitiveCategory.patientId,
+        'K7654321': SensitiveCategory.passport,
+      };
+      final doc = '''
+Patient Name: Priya Kumar
+DOB: 02/11/1990
+Patient ID: UHID-88123
+Email priya.k@example.org | Mobile +91 91234 56789
+Aadhaar ${a.substring(0, 4)} ${a.substring(4, 8)} ${a.substring(8)} PAN BNZPM2501F
+Passport No. K7654321
+Card 5500 0000 0000 0004
+Account number 30987654321 IFSC SBIN0004321
+UPI priya.k@oksbi
+aws key AKIAIOSFODNN7EXAMPLE from 198.51.100.7
+''';
+      final found = engine.detect(doc);
+      var hits = 0;
+      seeded.forEach((value, category) {
+        if (found.any((f) => f.category == category && f.value == value)) {
+          hits++;
+        } else {
+          // ignore: avoid_print
+          print('missed $category: $value -> ${found.where((f) => f.value.contains(value) || value.contains(f.value))}');
+        }
+      });
+      expect(hits / seeded.length, greaterThan(0.95));
+    });
+  });
+}

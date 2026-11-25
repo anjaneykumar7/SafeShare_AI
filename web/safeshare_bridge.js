@@ -1,0 +1,133 @@
+// SafeShare AI browser bridge.
+//
+// * OCR: Tesseract.js (WebAssembly) runs inside this page. The document image
+//   is never uploaded; only the OCR engine files are fetched once (from
+//   ./ocr/ when self-hosted via tool/setup_web_ocr.sh, otherwise from the
+//   jsDelivr CDN).
+// * On-device AI: Chrome's built-in Prompt API (Gemini Nano) when available.
+(function () {
+  'use strict';
+
+  var TESSERACT_VERSION = '5.1.1';
+  var CDN = 'https://cdn.jsdelivr.net/npm/tesseract.js@' + TESSERACT_VERSION + '/dist/';
+  var workerPromise = null;
+  var ocrSource = '';
+
+  function loadScript(src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement('script');
+      s.src = src;
+      s.async = true;
+      s.onload = resolve;
+      s.onerror = function () { reject(new Error('Could not load ' + src)); };
+      document.head.appendChild(s);
+    });
+  }
+
+  async function localOcrAvailable() {
+    try {
+      var r = await fetch('ocr/tesseract.min.js', { method: 'HEAD', cache: 'no-store' });
+      return r.ok;
+    } catch (e) {
+      return false;
+    }
+  }
+
+  async function getWorker() {
+    if (workerPromise) return workerPromise;
+    workerPromise = (async function () {
+      var cfg = window.SAFESHARE_OCR || {};
+      var local = cfg.forceCdn ? false : await localOcrAvailable();
+      var options = { logger: function () {} };
+      if (local) {
+        var base = new URL('ocr/', document.baseURI).href;
+        await loadScript(base + 'tesseract.min.js');
+        options.workerPath = base + 'worker.min.js';
+        options.corePath = base + 'core';
+        options.langPath = base + 'lang';
+        options.workerBlobURL = false;
+        ocrSource = 'self-hosted engine';
+      } else {
+        await loadScript(cfg.script || CDN + 'tesseract.min.js');
+        if (cfg.workerPath) options.workerPath = cfg.workerPath;
+        if (cfg.corePath) options.corePath = cfg.corePath;
+        if (cfg.langPath) options.langPath = cfg.langPath;
+        ocrSource = 'engine files from CDN';
+      }
+      if (!window.Tesseract) throw new Error('Tesseract.js failed to load');
+      // OEM 1 = LSTM only.
+      return window.Tesseract.createWorker('eng', 1, options);
+    })();
+    workerPromise.catch(function () { workerPromise = null; });
+    return workerPromise;
+  }
+
+  function collectWords(data) {
+    var out = [];
+    var lineIndex = 0;
+    function pushLine(line) {
+      (line.words || []).forEach(function (w) {
+        if (!w || !w.bbox) return;
+        out.push({ t: w.text, c: w.confidence, l: lineIndex,
+          x0: w.bbox.x0, y0: w.bbox.y0, x1: w.bbox.x1, y1: w.bbox.y1 });
+      });
+      lineIndex++;
+    }
+    if (data.lines && data.lines.length) {
+      data.lines.forEach(pushLine);
+    } else if (data.blocks) {
+      data.blocks.forEach(function (b) {
+        (b.paragraphs || []).forEach(function (p) { (p.lines || []).forEach(pushLine); });
+      });
+    }
+    return out;
+  }
+
+  async function ocr(pngBytes) {
+    try {
+      var worker = await getWorker();
+      var blob = new Blob([pngBytes], { type: 'image/png' });
+      var res = await worker.recognize(blob, {}, { blocks: true, text: true });
+      return JSON.stringify({ words: collectWords(res.data || {}) });
+    } catch (e) {
+      return JSON.stringify({ error: String(e && e.message ? e.message : e) });
+    }
+  }
+
+  function languageModel() {
+    if (typeof self.LanguageModel !== 'undefined') return self.LanguageModel;
+    return null;
+  }
+
+  async function aiAvailability() {
+    var LM = languageModel();
+    if (!LM) return JSON.stringify({ status: 'unsupported' });
+    try {
+      var a = await LM.availability();
+      if (a === 'readily') a = 'available';
+      return JSON.stringify({ status: String(a) });
+    } catch (e) {
+      return JSON.stringify({ status: 'error', reason: String(e) });
+    }
+  }
+
+  async function aiPrompt(instructions, prompt) {
+    var LM = languageModel();
+    if (!LM) throw new Error('Built-in AI is not available in this browser');
+    var session = await LM.create({
+      initialPrompts: [{ role: 'system', content: instructions }],
+    });
+    try {
+      return String(await session.prompt(prompt));
+    } finally {
+      try { session.destroy(); } catch (e) { /* ignore */ }
+    }
+  }
+
+  window.safeshareBridge = {
+    ocr: ocr,
+    ocrSource: function () { return ocrSource; },
+    aiAvailability: aiAvailability,
+    aiPrompt: aiPrompt,
+  };
+})();

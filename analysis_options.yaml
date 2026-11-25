@@ -1,0 +1,18 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - packages/**
+  language:
+    strict-casts: false
+
+linter:
+  rules:
+    prefer_initializing_formals: false
+    prefer_single_quotes: true
+    avoid_print: true
+    always_declare_return_types: true

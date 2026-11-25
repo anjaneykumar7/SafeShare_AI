@@ -1,0 +1,90 @@
+/// Severity of a single sensitive item.
+enum Severity {
+  low,
+  medium,
+  high,
+  critical;
+
+  /// Wire name used by the AI JSON schema (`"low"`, `"medium"`, ...).
+  String get wireName => name;
+
+  static Severity? tryParse(Object? value) {
+    if (value is! String) return null;
+    final v = value.trim().toLowerCase();
+    for (final s in Severity.values) {
+      if (s.name == v) return s;
+    }
+    return null;
+  }
+}
+
+/// Coarse grouping used by the UI (chips, risk report breakdown).
+enum CategoryGroup {
+  personal('Personal information', 'e.g. name, address, phone'),
+  identity('Identity information', 'e.g. Aadhaar, PAN, passport'),
+  financial('Financial information', 'e.g. bank, card, UPI'),
+  credentials('Credentials & secrets', 'e.g. API keys, passwords'),
+  technical('Network & location', 'e.g. private URLs, IPs, GPS'),
+  medicalLegal('Medical & legal', 'e.g. patient or case IDs');
+
+  const CategoryGroup(this.label, this.hint);
+  final String label;
+  final String hint;
+}
+
+/// Every category SafeShare AI can detect. The wire name matches the
+/// `category` field of the on-device AI detection schema.
+enum SensitiveCategory {
+  personalName('PERSONAL_NAME', 'Name', CategoryGroup.personal, Severity.medium, 'NAME'),
+  dateOfBirth('DATE_OF_BIRTH', 'Date of birth', CategoryGroup.personal, Severity.medium, 'DOB'),
+  address('ADDRESS', 'Address', CategoryGroup.personal, Severity.medium, 'ADDRESS'),
+  phone('PHONE', 'Phone number', CategoryGroup.personal, Severity.medium, 'PHONE'),
+  email('EMAIL', 'Email', CategoryGroup.personal, Severity.medium, 'EMAIL'),
+  aadhaar('AADHAAR', 'Aadhaar number', CategoryGroup.identity, Severity.critical, 'AADHAAR'),
+  pan('PAN', 'PAN', CategoryGroup.identity, Severity.high, 'PAN'),
+  passport('PASSPORT', 'Passport number', CategoryGroup.identity, Severity.high, 'PASSPORT'),
+  drivingLicence('DRIVING_LICENCE', 'Driving licence', CategoryGroup.identity, Severity.high, 'DL'),
+  bankAccount('BANK_ACCOUNT', 'Bank account', CategoryGroup.financial, Severity.high, 'BANK_ACCOUNT'),
+  ifsc('IFSC', 'IFSC code', CategoryGroup.financial, Severity.low, 'IFSC'),
+  card('CARD', 'Payment card', CategoryGroup.financial, Severity.critical, 'CARD'),
+  upi('UPI_ID', 'UPI ID', CategoryGroup.financial, Severity.high, 'UPI'),
+  apiKey('API_KEY', 'API key / token', CategoryGroup.credentials, Severity.critical, 'API_KEY'),
+  jwt('JWT', 'JSON Web Token', CategoryGroup.credentials, Severity.critical, 'JWT'),
+  password('PASSWORD', 'Password', CategoryGroup.credentials, Severity.critical, 'PASSWORD'),
+  privateKey('PRIVATE_KEY', 'Private key', CategoryGroup.credentials, Severity.critical, 'PRIVATE_KEY'),
+  connectionString('CONNECTION_STRING', 'Connection string', CategoryGroup.credentials, Severity.critical, 'CONNECTION_STRING'),
+  privateUrl('PRIVATE_URL', 'Private URL', CategoryGroup.technical, Severity.medium, 'URL'),
+  ipAddress('IP_ADDRESS', 'IP address', CategoryGroup.technical, Severity.low, 'IP'),
+  gps('GPS', 'GPS coordinates', CategoryGroup.technical, Severity.medium, 'GPS'),
+  patientId('PATIENT_ID', 'Patient identifier', CategoryGroup.medicalLegal, Severity.high, 'PATIENT_ID'),
+  legalCaseId('LEGAL_CASE_ID', 'Legal case identifier', CategoryGroup.medicalLegal, Severity.medium, 'CASE_ID');
+
+  const SensitiveCategory(
+    this.wireName,
+    this.label,
+    this.group,
+    this.defaultSeverity,
+    this.placeholderTag,
+  );
+
+  /// Name used in AI JSON (`"EMAIL"`, `"PERSONAL_NAME"`, ...).
+  final String wireName;
+
+  /// Human readable label.
+  final String label;
+
+  final CategoryGroup group;
+  final Severity defaultSeverity;
+
+  /// Tag used in text placeholders, e.g. `[EMAIL_1]`.
+  final String placeholderTag;
+
+  static SensitiveCategory? fromWire(Object? value) {
+    if (value is! String) return null;
+    final v = value.trim().toUpperCase();
+    for (final c in SensitiveCategory.values) {
+      if (c.wireName == v) return c;
+    }
+    return null;
+  }
+}

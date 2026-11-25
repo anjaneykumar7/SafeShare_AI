@@ -1,0 +1,10 @@
+# Synthetic debugging snippet - all secrets below are fake test fixtures.
+2026-11-25T09:41:07Z INFO  api  request from 203.0.113.42 user=priya.k@example.org
+2026-11-25T09:41:07Z DEBUG auth Authorization: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJ1c2VyXzQyIiwicm9sZSI6ImFkbWluIn0.4pcPyMD09olPSyXnrXCjTwXyr4BsezdI1AVTmud2fU4
+2026-11-25T09:41:08Z ERROR db   connection failed: postgres://admin:S3cretPassw0rd@db.internal:5432/payments
+2026-11-25T09:41:09Z WARN  cfg  loaded .env
+AWS_ACCESS_KEY_ID=AKIAIOSFODNN7EXAMPLE
+STRIPE_SECRET_KEY=sk_test_51NfakeKeyForDemoOnly000000
+SMTP_PASSWORD=hunter2-demo!
+GOOGLE_MAPS_KEY=AIzaSyA1234567890abcdefghijklmnopqrstuv
+Callback: https://hooks.example.com/notify?token=9f8e7d6c5b4a3f2e1d0c
