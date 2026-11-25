@@ -45,7 +45,7 @@ Built for the Firebase Hybrid AI Hackathon 2026. See [`docs/PRD.md`](docs/PRD.md
 
 ## Run it
 
-Requires Flutter **3.50+** (Dart 3.14).
+Requires Flutter **3.50+** (Dart 3.14). Android builds need **JDK 21** (Android lint in the current Gradle plugin crashes on JDK 17).
 
 ```bash
 flutter pub get
