@@ -10,6 +10,7 @@ import '../../core/storage/library_store.dart';
 import '../../core/storage/settings_store.dart';
 import '../../core/widgets/common.dart';
 import '../home/app_shell.dart';
+import '../onboarding/compatibility_page.dart';
 
 /// Screens 31 & 34: privacy settings and storage management.
 class PrivacyPage extends StatelessWidget {
@@ -82,6 +83,10 @@ class PrivacyPage extends StatelessWidget {
                     ],
                   ),
                 ),
+                if (ai.onDevice.status == 'downloadable' || ai.onDevice.status == 'downloading') ...[
+                  const SizedBox(height: 8),
+                  ModelDownloadCard(status: ai.onDevice.status!),
+                ],
                 const SizedBox(height: 8),
                 SurfaceCard(
                   onTap: () => context.push(Routes.aiDashboard),

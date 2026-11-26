@@ -124,10 +124,24 @@
     }
   }
 
+  // Creating a session asks Chrome to download its built-in model when the
+  // status is "downloadable". Must be called from a user gesture.
+  function aiDownload() {
+    var LM = languageModel();
+    if (!LM) return 'unsupported';
+    try {
+      LM.create().then(function (s) { try { s.destroy(); } catch (e) { /* ignore */ } }, function () {});
+      return 'started';
+    } catch (e) {
+      return 'error';
+    }
+  }
+
   window.sharelessBridge = {
     ocr: ocr,
     ocrSource: function () { return ocrSource; },
     aiAvailability: aiAvailability,
     aiPrompt: aiPrompt,
+    aiDownload: aiDownload,
   };
 })();

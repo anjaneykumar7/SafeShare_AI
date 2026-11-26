@@ -91,9 +91,9 @@ class MlKitOcrEngine implements OcrEngine {
 }
 
 /// Bridge to the native on-device model:
-/// * iOS 26+: Apple Foundation Models (see ios/Runner/OnDeviceAI.swift)
-/// * Android: reports unavailable until the Gemini Nano bridge is enabled
-///   (see android/.../OnDeviceAiChannel.kt).
+/// * Android: Gemini Nano through AICore (ML Kit GenAI Prompt API), see
+///   android/app/src/main/kotlin/app/shareless/MainActivity.kt
+/// * iOS 26+: Apple Foundation Models, see ios/Runner/AppDelegate.swift
 class NativeOnDeviceLanguageModel implements OnDeviceLanguageModel {
   static const _channel = MethodChannel('shareless/on_device_ai');
 
@@ -130,6 +130,18 @@ class NativeOnDeviceLanguageModel implements OnDeviceLanguageModel {
       throw const AiUnavailable('On-device model bridge not present in this build');
     } on PlatformException catch (e) {
       throw AiUnavailable(e.message ?? e.code);
+    }
+  }
+
+  @override
+  Future<bool> requestDownload() async {
+    try {
+      final raw = await _channel.invokeMapMethod<String, Object?>('download');
+      return raw?['started'] == true;
+    } on MissingPluginException {
+      return false;
+    } on PlatformException {
+      return false;
     }
   }
 }

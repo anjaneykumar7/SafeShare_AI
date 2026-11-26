@@ -6,7 +6,7 @@
 |---|---|---|
 | Original content never enters a cloud-capable request | Met | `CloudAiService` only accepts `ApprovedSanitizedPayload`; `RoutingPolicy` test "original content never goes to cloud"; browser e2e saw zero external requests |
 | Offline screenshot analysis and export work | Met on web | Self-hosted OCR + engine; e2e invoice flow with no network requests |
-| Genuine on-device inference on supported hardware | Partial | Web: Chrome Prompt API bridge; iOS 26+: Apple Foundation Models bridge. Needs a demo on supported hardware. Android bridge not enabled |
+| Genuine on-device inference on supported hardware | Partial | Android: Gemini Nano (AICore) bridge; iOS 26+: Apple Foundation Models; web: Chrome Prompt API. Needs a demo on supported hardware |
 | Cloud fallback uses only approved sanitized payload | Met | Digest-bound consent, network-boundary validation, residual scan (tests in `privacy_guard`) |
 | Exported PDF contains no removed underlying text | Met | `document_engine` test + inspection of a downloaded PDF (0 text objects, no fonts or metadata) |
 | Image metadata stripped | Met | Tests + downloaded JPEG had no EXIF |

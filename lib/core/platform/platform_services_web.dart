@@ -12,6 +12,7 @@ extension type _Bridge._(JSObject _) implements JSObject {
   external JSPromise<JSString> ocr(JSUint8Array png);
   external JSPromise<JSString> aiAvailability();
   external JSPromise<JSString> aiPrompt(JSString instructions, JSString prompt);
+  external JSString aiDownload();
   external JSString ocrSource();
 }
 
@@ -117,6 +118,17 @@ class BrowserLanguageModel implements OnDeviceLanguageModel {
       return (await bridge.aiPrompt(instructions.toJS, prompt.toJS).toDart).toDart;
     } catch (e) {
       throw AiUnavailable('Browser AI failed: $e');
+    }
+  }
+
+  @override
+  Future<bool> requestDownload() async {
+    final bridge = _bridge;
+    if (bridge == null) return false;
+    try {
+      return bridge.aiDownload().toDart == 'started';
+    } catch (_) {
+      return false;
     }
   }
 }

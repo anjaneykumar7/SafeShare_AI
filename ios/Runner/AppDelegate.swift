@@ -33,6 +33,9 @@ enum OnDeviceAIChannel {
       switch call.method {
       case "getCapability":
         result(capability())
+      case "download":
+        // Apple Intelligence models are managed by the system (Settings).
+        result(["started": false, "reason": "Apple Intelligence manages its models in Settings"])
       case "generate":
         guard let args = call.arguments as? [String: Any],
               let prompt = args["prompt"] as? String else {

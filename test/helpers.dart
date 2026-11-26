@@ -19,7 +19,7 @@ PlatformServices fakePlatform() => PlatformServices(
       isWeb: false,
     );
 
-Future<AppServices> testServices({Map<String, Object> prefs = const {}}) async {
+Future<AppServices> testServices({Map<String, Object> prefs = const {}, PlatformServices? platform}) async {
   SharedPreferences.setMockInitialValues(prefs);
   final sp = await SharedPreferences.getInstance();
   final connectivity = MockConnectivity();
@@ -27,7 +27,7 @@ Future<AppServices> testServices({Map<String, Object> prefs = const {}}) async {
   when(() => connectivity.checkConnectivity()).thenAnswer((_) async => [ConnectivityResult.wifi]);
   return AppServices.createForTest(
     prefs: sp,
-    platform: fakePlatform(),
+    platform: platform ?? fakePlatform(),
     cloud: CloudAiService(PrivacyGuard()),
     connectivity: connectivity,
   );

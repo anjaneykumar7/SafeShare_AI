@@ -77,6 +77,8 @@ class _CompatibilityPageState extends State<CompatibilityPage> {
                     ? 'Used for contextual detection and summaries.'
                     : 'Deterministic local mode will be used instead.',
               ),
+              if (s.onDevice.status == 'downloadable' || s.onDevice.status == 'downloading')
+                ModelDownloadCard(status: s.onDevice.status!),
               _CheckRow(
                 icon: Icons.cloud_outlined,
                 title: 'Cloud AI (Firebase AI Logic)',
@@ -111,6 +113,50 @@ class _CompatibilityPageState extends State<CompatibilityPage> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// Lets the user start the on-device model download (Gemini Nano via AICore
+/// on Android, Chrome's built-in model on the web). Never automatic.
+class ModelDownloadCard extends StatefulWidget {
+  const ModelDownloadCard({super.key, required this.status});
+  final String status;
+
+  @override
+  State<ModelDownloadCard> createState() => _ModelDownloadCardState();
+}
+
+class _ModelDownloadCardState extends State<ModelDownloadCard> {
+  var _busy = false;
+
+  Future<void> _download() async {
+    setState(() => _busy = true);
+    final ok = await context.read<AiGateway>().downloadOnDeviceModel();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    showSnack(context, ok ? 'On-device model ready.' : 'The model is not ready yet. Try again later on Wi-Fi.');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final downloading = _busy || widget.status == 'downloading';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: InfoBanner(
+        icon: Icons.download_for_offline_outlined,
+        title: downloading ? 'Downloading the on-device model…' : 'On-device model available to download',
+        message: downloading
+            ? 'The system downloads the model in the background. This can take several minutes; keep the app open on Wi-Fi.'
+            : 'Your device supports an on-device AI model. Download it once to enable private contextual detection, summaries and Q&A. No document data is sent.',
+        action: downloading
+            ? const LinearProgressIndicator()
+            : FilledButton.icon(
+                onPressed: _download,
+                icon: const Icon(Icons.download_rounded),
+                label: const Text('Download model'),
+              ),
       ),
     );
   }

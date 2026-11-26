@@ -26,6 +26,10 @@ abstract class OnDeviceLanguageModel {
   Future<OnDeviceCapability> capability();
 
   Future<String> generate({required String instructions, required String prompt});
+
+  /// Asks the platform to download the model when it reports "downloadable".
+  /// Returns true if a download was started.
+  Future<bool> requestDownload();
 }
 
 /// Storage for redacted outputs the user explicitly saves to the Library.
@@ -108,4 +112,7 @@ class UnavailableLanguageModel implements OnDeviceLanguageModel {
   @override
   Future<String> generate({required String instructions, required String prompt}) =>
       throw AiUnavailable(reason);
+
+  @override
+  Future<bool> requestDownload() async => false;
 }

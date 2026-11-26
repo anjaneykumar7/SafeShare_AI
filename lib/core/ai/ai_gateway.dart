@@ -128,6 +128,38 @@ class AiGateway extends Cubit<AiStatus> {
 
   CloudAiService get cloud => _cloud;
 
+  /// On-device models have small context windows (Gemini Nano and Apple
+  /// Foundation Models: ~4k tokens), so long sanitized text is truncated.
+  static const onDeviceMaxChars = 6000;
+
+  static String _fitOnDevice(String text) => text.length <= onDeviceMaxChars
+      ? text
+      : '${text.substring(0, onDeviceMaxChars)}\n[… truncated for the on-device model]';
+
+  /// Starts the platform's model download (user-initiated) and polls until
+  /// the model becomes available or the download stops.
+  Future<bool> downloadOnDeviceModel() async {
+    final started = await _platform.languageModel.requestDownload();
+    if (!started) {
+      await refresh();
+      return false;
+    }
+    emit(state.copyWith(onDevice: OnDeviceCapability(
+      available: false,
+      provider: state.onDevice.provider,
+      status: 'downloading',
+      reason: 'Downloading the on-device model…',
+    )));
+    for (var i = 0; i < 120 && !isClosed; i++) {
+      await Future<void>.delayed(const Duration(seconds: 5));
+      if (isClosed) return false;
+      final s = await refresh();
+      if (s.onDevice.available) return true;
+      if (s.onDevice.status != 'downloading' && i > 2) return false;
+    }
+    return state.onDevice.available;
+  }
+
   static bool _isOnline(List<ConnectivityResult> r) =>
       r.isEmpty || r.any((x) => x != ConnectivityResult.none);
 
@@ -228,7 +260,7 @@ class AiGateway extends Cubit<AiStatus> {
         final raw = await _platform.languageModel
             .generate(
               instructions: Prompts.summaryInstructions,
-              prompt: Prompts.summaryPrompt(sanitizedText),
+              prompt: Prompts.summaryPrompt(_fitOnDevice(sanitizedText)),
             )
             .timeout(const Duration(seconds: 60));
         final parsed = _parseSummary(raw, cap.provider!);
@@ -279,7 +311,7 @@ class AiGateway extends Cubit<AiStatus> {
     final raw = await _platform.languageModel
         .generate(
           instructions: Prompts.answerInstructions,
-          prompt: Prompts.answerPrompt(sanitizedText, question),
+          prompt: Prompts.answerPrompt(_fitOnDevice(sanitizedText), question),
         )
         .timeout(const Duration(seconds: 60));
     _log(cap.provider!, 'question', 'ok', sw);
