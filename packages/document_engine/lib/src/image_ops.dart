@@ -70,6 +70,35 @@ NormalizedImage normalizeImage(Uint8List bytes, {int maxDimension = 2600}) {
       downscaled: downscaled);
 }
 
+/// A page image enlarged for text recognition and the factor used.
+class OcrImage {
+  const OcrImage(this.png, this.factor);
+  final Uint8List png;
+
+  /// Multiply OCR boxes by `1 / factor` to map them back to the page.
+  final double factor;
+}
+
+/// Small print (e.g. a phone photo of a letter) is often only a few pixels
+/// tall; OCR engines misread it. Enlarges pages whose longest side is below
+/// [target] by up to [maxFactor]. Only used for recognition, never exported.
+OcrImage upscaleForOcr(Uint8List png, {int target = 2400, double maxFactor = 2.5}) {
+  final decoded = img.decodeImage(png);
+  if (decoded == null) return OcrImage(png, 1);
+  final longest = decoded.width > decoded.height ? decoded.width : decoded.height;
+  var factor = target / longest;
+  if (factor > maxFactor) factor = maxFactor;
+  if (factor < 1.3) return OcrImage(png, 1);
+  final resized = img.copyResize(
+    decoded,
+    width: (decoded.width * factor).round(),
+    height: (decoded.height * factor).round(),
+    interpolation: img.Interpolation.cubic,
+  );
+  stripMetadata(resized);
+  return OcrImage(img.encodePng(resized, level: 1), factor);
+}
+
 /// Wraps raw BGRA pixels (e.g. a rendered PDF page) into a metadata-free PNG.
 Uint8List pngFromBgra(Uint8List bgra, int width, int height) {
   final image = img.Image.fromBytes(

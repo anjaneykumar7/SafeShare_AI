@@ -53,6 +53,15 @@ void main() {
     expect(n.downscaled, isTrue);
   });
 
+  test('upscaleForOcr enlarges small pages only', () {
+    final small = img.encodePng(img.Image(width: 800, height: 1000));
+    final up = upscaleForOcr(small);
+    expect(up.factor, 2.4);
+    expect(imageSize(up.png), (1920, 2400));
+    final large = img.encodePng(img.Image(width: 2000, height: 2600));
+    expect(upscaleForOcr(large).factor, 1);
+  });
+
   test('burnRedactions overwrites pixels and strips metadata', () {
     final src = jpegWithExif();
     final out = burnRedactions(src, const [RedactionRect(10, 10, 60, 50)]);

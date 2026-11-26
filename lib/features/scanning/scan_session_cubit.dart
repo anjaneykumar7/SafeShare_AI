@@ -174,7 +174,7 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
             usedLayer = true;
           } else if (ocrOk) {
             // Split multi-column OCR lines so context rules read each column.
-            final tokens = splitLinesAtGaps(await _platform.ocr.recognize(p.png, pageIndex: p.index));
+            final tokens = splitLinesAtGaps(await _recognize(p.png, p.index));
             check();
             page = TokenizedPage.fromTokens(tokens,
                 pageIndex: p.index, width: p.width.toDouble(), height: p.height.toDouble());
@@ -357,6 +357,25 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
         ],
       ));
     }
+  }
+
+  /// Runs OCR on an enlarged copy of small pages and maps the word boxes back
+  /// to page coordinates.
+  Future<List<OcrToken>> _recognize(Uint8List png, int pageIndex) async {
+    final up = await compute(upscaleForOcr, png);
+    final tokens = await _platform.ocr.recognize(up.png, pageIndex: pageIndex);
+    if (up.factor == 1) return tokens;
+    final k = 1 / up.factor;
+    return [
+      for (final t in tokens)
+        OcrToken(
+          id: t.id,
+          text: t.text,
+          box: TextBox(t.box.left * k, t.box.top * k, t.box.right * k, t.box.bottom * k),
+          lineIndex: t.lineIndex,
+          pageIndex: t.pageIndex,
+        ),
+    ];
   }
 
   // ---------------------------------------------------------------------------
@@ -591,7 +610,7 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
         for (final page in pages) {
           onStatus?.call('Residual scan: re-reading page ${pages.indexOf(page) + 1} with OCR…');
           try {
-            final tokens = splitLinesAtGaps(await _platform.ocr.recognize(page.png, pageIndex: pages.indexOf(page)));
+            final tokens = splitLinesAtGaps(await _recognize(page.png, pages.indexOf(page)));
             final text = TokenizedPage.fromTokens(tokens).text;
             residualPixels.addAll(engine
                 .detect(text, options: _settings.state.detectionOptions)
