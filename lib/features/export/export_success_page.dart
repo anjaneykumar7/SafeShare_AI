@@ -156,7 +156,7 @@ class _ExportSuccessPageState extends State<ExportSuccessPage> {
                 const SizedBox(height: 20),
                 TextButton(onPressed: _finish, child: const Text('Finish & clear document from memory')),
                 Text(
-                  'Files already shared outside SafeShare AI are not affected by deletion here.',
+                  'Files already shared outside ShareLess are not affected by deletion here.',
                   textAlign: TextAlign.center,
                   style: context.text.bodySmall,
                 ),

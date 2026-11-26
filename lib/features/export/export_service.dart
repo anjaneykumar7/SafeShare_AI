@@ -117,7 +117,7 @@ abstract final class ExportService {
     final result = await SharePlus.instance.share(ShareParams(
       files: [for (final f in r.files) XFile.fromData(f.bytes, mimeType: f.mimeType, name: f.fileName)],
       fileNameOverrides: [for (final f in r.files) f.fileName],
-      title: 'Redacted with SafeShare AI',
+      title: 'Redacted with ShareLess',
     ));
     return result.status != ShareResultStatus.unavailable;
   }

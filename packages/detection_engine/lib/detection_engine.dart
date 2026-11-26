@@ -1,4 +1,4 @@
-/// Offline, deterministic sensitive-information detection for SafeShare AI.
+/// Offline, deterministic sensitive-information detection for ShareLess.
 ///
 /// Everything in this package is pure Dart: no I/O, no network, no platform
 /// channels. It can run on Android, iOS and the web, and in plain `dart test`.

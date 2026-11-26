@@ -1,4 +1,4 @@
-// SafeShare AI browser bridge.
+// ShareLess browser bridge.
 //
 // * OCR: Tesseract.js (WebAssembly) runs inside this page. The document image
 //   is never uploaded; only the OCR engine files are fetched once (from
@@ -36,7 +36,7 @@
   async function getWorker() {
     if (workerPromise) return workerPromise;
     workerPromise = (async function () {
-      var cfg = window.SAFESHARE_OCR || {};
+      var cfg = window.SHARELESS_OCR || {};
       var local = cfg.forceCdn ? false : await localOcrAvailable();
       var options = { logger: function () {} };
       if (local) {
@@ -124,7 +124,7 @@
     }
   }
 
-  window.safeshareBridge = {
+  window.sharelessBridge = {
     ocr: ocr,
     ocrSource: function () { return ocrSource; },
     aiAvailability: aiAvailability,

@@ -1,5 +1,5 @@
 name: detection_engine
-description: Deterministic, offline sensitive-information detection for SafeShare AI (patterns, checksums, risk scoring, token mapping, sanitization).
+description: Deterministic, offline sensitive-information detection for ShareLess (patterns, checksums, risk scoring, token mapping, sanitization).
 version: 1.0.0
 publish_to: none
 

@@ -1,5 +1,5 @@
 name: privacy_guard
-description: Privacy invariants for SafeShare AI - sanitized payloads, residual scanning, digest-bound consent and AI routing policy.
+description: Privacy invariants for ShareLess - sanitized payloads, residual scanning, digest-bound consent and AI routing policy.
 version: 1.0.0
 publish_to: none
 

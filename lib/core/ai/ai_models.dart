@@ -7,9 +7,9 @@ enum AiMode {
   final String label;
 }
 
-/// Concrete providers SafeShare AI can use.
+/// Concrete providers ShareLess can use.
 enum AiProviderKind {
-  rules('SafeShare rules engine', AiMode.onDevice, 'Deterministic, no ML model'),
+  rules('ShareLess rules engine', AiMode.onDevice, 'Deterministic, no ML model'),
   chromeBuiltIn('Gemini Nano (Chrome built-in AI)', AiMode.onDevice, 'Runs inside your browser'),
   appleFoundation('Apple Foundation Models', AiMode.onDevice, 'Apple Intelligence on this device'),
   androidGeminiNano('Gemini Nano (Android AICore)', AiMode.onDevice, 'Runs on this device'),

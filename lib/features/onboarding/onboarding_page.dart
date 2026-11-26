@@ -16,7 +16,7 @@ class _Slide {
 const _slides = [
   _Slide(
     Icons.waving_hand_outlined,
-    'Welcome to SafeShare AI',
+    'Welcome to ShareLess',
     'Detect, permanently redact and safely share screenshots, documents, PDFs and text.',
     ['No account needed', 'Works offline for local workflows', 'Built for India-specific IDs and developer secrets'],
   ),

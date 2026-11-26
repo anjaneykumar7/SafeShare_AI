@@ -32,7 +32,7 @@ enum CategoryGroup {
   final String hint;
 }
 
-/// Every category SafeShare AI can detect. The wire name matches the
+/// Every category ShareLess can detect. The wire name matches the
 /// `category` field of the on-device AI detection schema.
 enum SensitiveCategory {
   personalName('PERSONAL_NAME', 'Name', CategoryGroup.personal, Severity.medium, 'NAME'),

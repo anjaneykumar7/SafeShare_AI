@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>SafeShare AI</string>
+	<string>ShareLess</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -15,7 +15,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>safeshare_ai</string>
+	<string>shareless</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -25,11 +25,11 @@
 	<key>CFBundleVersion</key>
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>SafeShare AI opens the screenshots and photos you choose so it can detect and redact sensitive information on your device.</string>
+	<string>ShareLess opens the screenshots and photos you choose so it can detect and redact sensitive information on your device.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>SafeShare AI uses the camera to capture documents for on-device redaction.</string>
+	<string>ShareLess uses the camera to capture documents for on-device redaction.</string>
 	<key>NSPhotoLibraryAddUsageDescription</key>
-	<string>SafeShare AI saves redacted copies only when you ask it to.</string>
+	<string>ShareLess saves redacted copies only when you ask it to.</string>
 	<key>LSSupportsOpeningDocumentsInPlace</key>
 	<false/>
 	<key>LSRequiresIPhoneOS</key>

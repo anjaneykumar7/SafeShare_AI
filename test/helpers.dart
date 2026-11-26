@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:privacy_guard/privacy_guard.dart';
-import 'package:safeshare_ai/app/dependencies.dart';
-import 'package:safeshare_ai/core/ai/cloud_ai_service.dart';
-import 'package:safeshare_ai/core/platform/platform_services.dart';
+import 'package:shareless/app/dependencies.dart';
+import 'package:shareless/core/ai/cloud_ai_service.dart';
+import 'package:shareless/core/platform/platform_services.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 class MockConnectivity extends Mock implements Connectivity {}

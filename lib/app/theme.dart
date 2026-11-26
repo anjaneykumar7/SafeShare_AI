@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// SafeShare AI design tokens (PRD §6 "Design system").
+/// ShareLess design tokens (PRD §6 "Design system").
 abstract final class AppColors {
   static const primary = Color(0xFF673AB7);
   static const primaryDark = Color(0xFF5B2FB0);

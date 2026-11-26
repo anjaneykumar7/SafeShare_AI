@@ -46,7 +46,7 @@ class _CompatibilityPageState extends State<CompatibilityPage> {
                   style: context.text.headlineSmall),
               const SizedBox(height: 6),
               Text(
-                'SafeShare AI adapts to your hardware. Unsupported features fall back to local deterministic mode. They never fall back silently to the cloud.',
+                'ShareLess adapts to your hardware. Unsupported features fall back to local deterministic mode. They never fall back silently to the cloud.',
                 style: context.text.bodyMedium?.copyWith(color: context.palette.muted),
               ),
               const SizedBox(height: 20),

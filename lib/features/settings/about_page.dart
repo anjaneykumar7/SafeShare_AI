@@ -10,7 +10,7 @@ class AboutPage extends StatelessWidget {
 
   static const _faq = <(String, String)>[
     (
-      'Does SafeShare AI upload my documents?',
+      'Does ShareLess upload my documents?',
       'No. Import, OCR, detection, redaction and export all run on your device. On the web they run inside your browser. '
           'Cloud AI is optional and only ever receives sanitized text you approve on the consent screen.'
     ),
@@ -53,7 +53,7 @@ class AboutPage extends StatelessWidget {
               children: [
                 const Center(child: AppLogo(size: 72)),
                 const SizedBox(height: 12),
-                Text('SafeShare AI', textAlign: TextAlign.center, style: context.text.headlineSmall),
+                Text('ShareLess', textAlign: TextAlign.center, style: context.text.headlineSmall),
                 Text('Share everything. Expose nothing.', textAlign: TextAlign.center, style: context.text.bodyMedium),
                 const SizedBox(height: 4),
                 Text('Version 1.0.0 · Built for the Firebase Hybrid AI Hackathon 2026',
@@ -82,7 +82,7 @@ class AboutPage extends StatelessWidget {
                     'Google via Firebase AI Logic under its terms and data retention policy.\n'
                     '• Consent is bound to a SHA-256 digest of the exact payload and expires after 30 minutes.\n'
                     '• Deleting data in the app removes app-managed copies only, not files you already shared.\n'
-                    '• SafeShare AI does not guarantee anonymity or regulatory compliance.',
+                    '• ShareLess does not guarantee anonymity or regulatory compliance.',
                     style: context.text.bodyMedium,
                   ),
                 ),
@@ -95,7 +95,7 @@ class AboutPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 OutlinedButton.icon(
-                  onPressed: () => showLicensePage(context: context, applicationName: 'SafeShare AI'),
+                  onPressed: () => showLicensePage(context: context, applicationName: 'ShareLess'),
                   icon: const Icon(Icons.article_outlined),
                   label: const Text('Third-party licenses'),
                 ),

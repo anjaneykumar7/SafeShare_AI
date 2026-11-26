@@ -47,7 +47,7 @@ app.*.map.json
 # Widget Preview related
 .widget_preview/
 
-# SafeShare AI
+# ShareLess
 # Self-hosted OCR engine (generate with tool/setup_web_ocr.sh)
 /web/ocr/
 # Local Firebase build configuration (never commit project credentials)

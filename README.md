@@ -1,8 +1,8 @@
-# SafeShare AI
+# ShareLess
 
 **Share everything. Expose nothing.**
 
-SafeShare AI is a privacy-first Flutter app for **Android, iOS and the web**. It detects sensitive information in screenshots, images, PDFs and text, permanently redacts it, and helps you share the result safely. Analysis runs on your device. Cloud AI is optional, receives only sanitized text you approve, and is bound to that exact text by a SHA-256 digest.
+ShareLess is a privacy-first Flutter app for **Android, iOS and the web**. It detects sensitive information in screenshots, images, PDFs and text, permanently redacts it, and helps you share the result safely. Analysis runs on your device. Cloud AI is optional, receives only sanitized text you approve, and is bound to that exact text by a SHA-256 digest.
 
 Built for the Firebase Hybrid AI Hackathon 2026. See [`docs/PRD.md`](docs/PRD.md) for the product requirements.
 
@@ -122,7 +122,7 @@ packages/
   detection_engine/   pure-Dart detection, checksums, scoring, token mapping, sanitizer, AI schema
   privacy_guard/      ApprovedSanitizedPayload, digest-bound consent, routing policy
   document_engine/    raster redaction, metadata stripping, image-only PDF rebuild
-web/safeshare_bridge.js   browser OCR + Chrome built-in AI bridge
+web/shareless_bridge.js   browser OCR + Chrome built-in AI bridge
 assets/samples/           synthetic documents (all data fictitious)
 tool/                     sample/icon generators, web OCR self-hosting script
 docs/                     PRD, architecture, privacy, hackathon notes, screenshots
@@ -132,7 +132,7 @@ See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/PRIVACY.md`](docs/PRI
 
 ## Disclaimer
 
-Automatic detection can miss information. Review every document before sharing. SafeShare AI does not guarantee anonymity or regulatory compliance. All sample documents are synthetic.
+Automatic detection can miss information. Review every document before sharing. ShareLess does not guarantee anonymity or regulatory compliance. All sample documents are synthetic.
 
 ## License
 

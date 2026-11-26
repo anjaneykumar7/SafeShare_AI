@@ -42,6 +42,6 @@ minutes. Any change (more redactions, a new question) needs fresh approval.
 ## Limits
 
 Automatic detection can miss information or flag non-sensitive text. Always
-review before sharing. SafeShare AI does not guarantee anonymity or compliance
+review before sharing. ShareLess does not guarantee anonymity or compliance
 with any regulation. Deleting data in the app removes the app's copies only,
 not files you already shared.

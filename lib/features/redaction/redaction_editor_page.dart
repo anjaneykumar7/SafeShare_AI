@@ -208,7 +208,7 @@ class _RedactionEditorPageState extends State<RedactionEditorPage> {
                         icon: Icons.blur_off_rounded,
                         label: 'No blur',
                         onTap: () => showSnack(context,
-                            'Blur and pixelation can be reversed, so SafeShare only offers opaque redaction.'),
+                            'Blur and pixelation can be reversed, so ShareLess only offers opaque redaction.'),
                       ),
                     ],
                   ),

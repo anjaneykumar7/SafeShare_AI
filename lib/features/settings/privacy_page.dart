@@ -196,6 +196,7 @@ class PrivacyPage extends StatelessWidget {
                 ),
                 const SectionHeader('Appearance'),
                 SegmentedButton<ThemeMode>(
+                  showSelectedIcon: false,
                   segments: const [
                     ButtonSegment(value: ThemeMode.system, label: Text('System'), icon: Icon(Icons.brightness_auto_outlined)),
                     ButtonSegment(value: ThemeMode.light, label: Text('Light'), icon: Icon(Icons.light_mode_outlined)),

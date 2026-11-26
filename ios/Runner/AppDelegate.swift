@@ -15,20 +15,20 @@ import FoundationModels
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
-    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "SafeShareOnDeviceAI") {
+    if let registrar = engineBridge.pluginRegistry.registrar(forPlugin: "ShareLessOnDeviceAI") {
       OnDeviceAIChannel.register(messenger: registrar.messenger())
     }
   }
 }
 
-/// Bridge for on-device inference (`safeshare/on_device_ai`).
+/// Bridge for on-device inference (`shareless/on_device_ai`).
 ///
 /// Uses Apple Foundation Models (Apple Intelligence) on iOS 26+ compatible
 /// hardware. On anything else it reports "unavailable" and the app stays in
 /// deterministic local mode; it never falls back to the cloud.
 enum OnDeviceAIChannel {
   static func register(messenger: FlutterBinaryMessenger) {
-    let channel = FlutterMethodChannel(name: "safeshare/on_device_ai", binaryMessenger: messenger)
+    let channel = FlutterMethodChannel(name: "shareless/on_device_ai", binaryMessenger: messenger)
     channel.setMethodCallHandler { call, result in
       switch call.method {
       case "getCapability":

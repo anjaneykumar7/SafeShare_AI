@@ -1,5 +1,5 @@
 name: document_engine
-description: Pure-Dart document processing for SafeShare AI - image normalisation, permanent raster redaction, metadata stripping and PDF rebuilding.
+description: Pure-Dart document processing for ShareLess - image normalisation, permanent raster redaction, metadata stripping and PDF rebuilding.
 version: 1.0.0
 publish_to: none
 

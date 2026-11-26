@@ -28,9 +28,9 @@ ScanSessionCubit ── AiGateway ── RoutingPolicy (privacy_guard)
     metadata stripping, image-only PDF rebuild.
 * **Platform services** are chosen with conditional imports:
   * Android/iOS (`platform_services_io.dart`): ML Kit OCR, `MethodChannel`
-    `safeshare/on_device_ai` (Apple Foundation Models on iOS 26+, Android
+    `shareless/on_device_ai` (Apple Foundation Models on iOS 26+, Android
     reports unavailable), app-private library storage.
-  * Web (`platform_services_web.dart`): `web/safeshare_bridge.js` via
+  * Web (`platform_services_web.dart`): `web/shareless_bridge.js` via
     `dart:js_interop` for Tesseract.js OCR and Chrome's Prompt API.
 
 ## Analysis pipeline

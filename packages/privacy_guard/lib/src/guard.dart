@@ -117,7 +117,7 @@ final class ApprovedSanitizedPayload {
   CloudTask get task => payload.task;
 }
 
-/// Enforces SafeShare AI's privacy invariants.
+/// Enforces ShareLess's privacy invariants.
 class PrivacyGuard {
   PrivacyGuard({
     this.engine = const DetectionEngine(),

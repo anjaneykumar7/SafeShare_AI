@@ -1,6 +1,6 @@
 {
-  "name": "SafeShare AI",
-  "short_name": "SafeShare",
+  "name": "ShareLess",
+  "short_name": "ShareLess",
   "start_url": ".",
   "display": "standalone",
   "background_color": "#221640",

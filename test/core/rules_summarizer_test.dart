@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:safeshare_ai/core/ai/ai_models.dart';
-import 'package:safeshare_ai/core/ai/rules_summarizer.dart';
+import 'package:shareless/core/ai/ai_models.dart';
+import 'package:shareless/core/ai/rules_summarizer.dart';
 
 void main() {
   const summarizer = RulesSummarizer();

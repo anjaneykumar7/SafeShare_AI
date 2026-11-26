@@ -95,7 +95,7 @@ class MlKitOcrEngine implements OcrEngine {
 /// * Android: reports unavailable until the Gemini Nano bridge is enabled
 ///   (see android/.../OnDeviceAiChannel.kt).
 class NativeOnDeviceLanguageModel implements OnDeviceLanguageModel {
-  static const _channel = MethodChannel('safeshare/on_device_ai');
+  static const _channel = MethodChannel('shareless/on_device_ai');
 
   @override
   Future<OnDeviceCapability> capability() async {

@@ -117,6 +117,7 @@ class _SummaryPageState extends State<SummaryPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     SegmentedButton<_Tab>(
+                      showSelectedIcon: false,
                       segments: const [
                         ButtonSegment(value: _Tab.summary, label: Text('Summary')),
                         ButtonSegment(value: _Tab.keyInfo, label: Text('Key info')),

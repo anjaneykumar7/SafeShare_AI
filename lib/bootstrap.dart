@@ -37,5 +37,5 @@ Future<void> bootstrap() async {
   final services = AppServices.create(prefs: prefs, platform: platform, cloud: cloud);
   unawaited(services.ai.refresh());
 
-  runApp(AppScope(services: services, child: const SafeShareApp()));
+  runApp(AppScope(services: services, child: const ShareLessApp()));
 }

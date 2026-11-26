@@ -57,7 +57,7 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
                 children: [
                   const AppLogo(size: 96),
                   const SizedBox(height: 24),
-                  Text('SafeShare AI',
+                  Text('ShareLess',
                       style: Theme.of(context)
                           .textTheme
                           .headlineMedium

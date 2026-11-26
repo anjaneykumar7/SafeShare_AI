@@ -1,10 +1,10 @@
 import 'package:detection_engine/detection_engine.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:safeshare_ai/core/ai/ai_models.dart';
-import 'package:safeshare_ai/core/document/document_processor.dart';
-import 'package:safeshare_ai/core/models/document.dart';
-import 'package:safeshare_ai/core/storage/activity_log.dart';
-import 'package:safeshare_ai/features/scanning/scan_session_state.dart';
+import 'package:shareless/core/ai/ai_models.dart';
+import 'package:shareless/core/document/document_processor.dart';
+import 'package:shareless/core/models/document.dart';
+import 'package:shareless/core/storage/activity_log.dart';
+import 'package:shareless/features/scanning/scan_session_state.dart';
 import 'package:privacy_guard/privacy_guard.dart';
 
 import '../helpers.dart';

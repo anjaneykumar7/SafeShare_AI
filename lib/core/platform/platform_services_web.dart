@@ -7,7 +7,7 @@ import 'package:detection_engine/detection_engine.dart';
 import '../ai/ai_models.dart';
 import 'platform_services.dart';
 
-/// JavaScript bridge defined in `web/safeshare_bridge.js`.
+/// JavaScript bridge defined in `web/shareless_bridge.js`.
 extension type _Bridge._(JSObject _) implements JSObject {
   external JSPromise<JSString> ocr(JSUint8Array png);
   external JSPromise<JSString> aiAvailability();
@@ -15,7 +15,7 @@ extension type _Bridge._(JSObject _) implements JSObject {
   external JSString ocrSource();
 }
 
-@JS('safeshareBridge')
+@JS('sharelessBridge')
 external _Bridge? get _bridge;
 
 PlatformServices createPlatformServices() => PlatformServices(

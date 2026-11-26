@@ -1,4 +1,4 @@
-"""Generates SafeShare AI launcher icons for Android, iOS and web.
+"""Generates ShareLess launcher icons for Android, iOS and web.
 
 Run: python3 tool/generate_icons.py   (needs Pillow)
 """

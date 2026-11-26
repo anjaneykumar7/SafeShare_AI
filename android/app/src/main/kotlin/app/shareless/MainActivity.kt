@@ -1,4 +1,4 @@
-package ai.safeshare.safeshare_ai
+package app.shareless
 
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
@@ -12,7 +12,7 @@ class MainActivity : FlutterActivity() {
 }
 
 /**
- * Bridge for on-device inference (`safeshare/on_device_ai`).
+ * Bridge for on-device inference (`shareless/on_device_ai`).
  *
  * Gemini Nano on Android is provided by AICore through the ML Kit GenAI
  * Prompt API / Firebase AI Logic hybrid SDK. That integration must be
@@ -21,7 +21,7 @@ class MainActivity : FlutterActivity() {
  * deterministic local mode. It never substitutes cloud processing.
  */
 object OnDeviceAiChannel {
-    private const val CHANNEL = "safeshare/on_device_ai"
+    private const val CHANNEL = "shareless/on_device_ai"
 
     fun register(engine: FlutterEngine) {
         MethodChannel(engine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->

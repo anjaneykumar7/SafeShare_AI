@@ -39,7 +39,7 @@ class _HistoryPageState extends State<HistoryPage> {
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('Clear history?'),
-        content: const Text('This deletes all activity entries stored by SafeShare AI. Files you already shared are not affected.'),
+        content: const Text('This deletes all activity entries stored by ShareLess. Files you already shared are not affected.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Clear')),

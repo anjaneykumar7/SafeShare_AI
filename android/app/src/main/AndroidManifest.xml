@@ -4,7 +4,7 @@
     <!-- image_picker uses the system camera app and Photo Picker; no storage permission needed. -->
     <uses-feature android:name="android.hardware.camera" android:required="false"/>
     <application
-        android:label="SafeShare AI"
+        android:label="ShareLess"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
         android:allowBackup="false"

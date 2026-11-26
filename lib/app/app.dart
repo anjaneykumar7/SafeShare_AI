@@ -6,14 +6,14 @@ import '../core/storage/settings_store.dart';
 import 'router.dart';
 import 'theme.dart';
 
-class SafeShareApp extends StatefulWidget {
-  const SafeShareApp({super.key});
+class ShareLessApp extends StatefulWidget {
+  const ShareLessApp({super.key});
 
   @override
-  State<SafeShareApp> createState() => _SafeShareAppState();
+  State<ShareLessApp> createState() => _ShareLessAppState();
 }
 
-class _SafeShareAppState extends State<SafeShareApp> {
+class _ShareLessAppState extends State<ShareLessApp> {
   late final GoRouter _router = buildRouter();
 
   @override
@@ -26,7 +26,7 @@ class _SafeShareAppState extends State<SafeShareApp> {
   Widget build(BuildContext context) {
     final themeMode = context.select<SettingsCubit, ThemeMode>((c) => c.state.themeMode);
     return MaterialApp.router(
-      title: 'SafeShare AI',
+      title: 'ShareLess',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),

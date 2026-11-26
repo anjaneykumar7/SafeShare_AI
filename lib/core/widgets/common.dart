@@ -52,7 +52,7 @@ class BrandTitle extends StatelessWidget {
       children: [
         AppLogo(size: logoSize),
         const SizedBox(width: 10),
-        Text('SafeShare AI',
+        Text('ShareLess',
             style: context.text.titleLarge?.copyWith(fontSize: fontSize, fontWeight: FontWeight.w800)),
       ],
     );

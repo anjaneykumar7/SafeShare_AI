@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Self-hosts the Tesseract.js OCR engine for the web build so OCR works
 # offline and never touches a CDN. Files land in web/ocr/ (git-ignored) and are
-# picked up automatically by web/safeshare_bridge.js.
+# picked up automatically by web/shareless_bridge.js.
 #
 # Usage: tool/setup_web_ocr.sh   (then: flutter build web)
 set -euo pipefail

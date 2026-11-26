@@ -175,7 +175,7 @@ class DocumentProcessor {
       // Copy: on the web the buffer may be transferred to a worker.
       pdf = await PdfDocument.openData(
         Uint8List.fromList(doc.bytes!),
-        sourceName: 'safeshare-${doc.id}',
+        sourceName: 'shareless-${doc.id}',
         firstAttemptByEmptyPassword: true,
       );
     } on PdfPasswordException {
