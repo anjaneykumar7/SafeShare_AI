@@ -60,6 +60,19 @@ void main() {
     expect(imageSize(up.png), (1920, 2400));
     final large = img.encodePng(img.Image(width: 2000, height: 2600));
     expect(upscaleForOcr(large).factor, 1);
+    expect(upscaleForOcr(small, factor: 1.5).factor, 1.5);
+  });
+
+  test('only small text is enlarged for OCR', () {
+    expect(medianWordHeight([9, 22, 10, 8, 0]), 10);
+    // 22 px words (a normal screenshot) are read as they are.
+    expect(ocrScaleFor(22, 1640), 1);
+    // 9 px words on a small photo are enlarged, up to 2.5x.
+    expect(ocrScaleFor(9, 1000), 2.4444444444444446);
+    expect(ocrScaleFor(4, 1000), 2.5);
+    // Never beyond 3000 px on the longest side.
+    expect(ocrScaleFor(9, 2000), 1.5);
+    expect(ocrScaleFor(0, 1000), 1);
   });
 
   test('burnRedactions overwrites pixels and strips metadata', () {

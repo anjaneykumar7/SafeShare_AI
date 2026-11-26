@@ -174,7 +174,7 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
             usedLayer = true;
           } else if (ocrOk) {
             // Split multi-column OCR lines so context rules read each column.
-            final tokens = splitLinesAtGaps(await _recognize(p.png, p.index));
+            final tokens = splitLinesAtGaps(await _recognize(p.png, p.index, p.width, p.height));
             check();
             page = TokenizedPage.fromTokens(tokens,
                 pageIndex: p.index, width: p.width.toDouble(), height: p.height.toDouble());
@@ -361,10 +361,18 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
 
   /// Runs OCR on an enlarged copy of small pages and maps the word boxes back
   /// to page coordinates.
-  Future<List<OcrToken>> _recognize(Uint8List png, int pageIndex) async {
-    final up = await compute(upscaleForOcr, png);
+  /// Reads the page at its own size first. Only when the words are small
+  /// (a photo of a printed letter, say) is the page enlarged and read again;
+  /// enlarging normal text can make the engine skip lines.
+  Future<List<OcrToken>> _recognize(Uint8List png, int pageIndex, int width, int height) async {
+    final first = await _platform.ocr.recognize(png, pageIndex: pageIndex);
+    final wordHeight = medianWordHeight(first.map((t) => t.box.bottom - t.box.top));
+    final factor = ocrScaleFor(wordHeight, width > height ? width : height);
+    if (factor == 1) return first;
+    final up = await compute(_upscaleBy, (png, factor));
+    if (up.factor == 1) return first;
     final tokens = await _platform.ocr.recognize(up.png, pageIndex: pageIndex);
-    if (up.factor == 1) return tokens;
+    if (tokens.isEmpty) return first;
     final k = 1 / up.factor;
     return [
       for (final t in tokens)
@@ -610,7 +618,7 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
         for (final page in pages) {
           onStatus?.call('Residual scan: re-reading page ${pages.indexOf(page) + 1} with OCR…');
           try {
-            final tokens = splitLinesAtGaps(await _recognize(page.png, pages.indexOf(page)));
+            final tokens = splitLinesAtGaps(await _recognize(page.png, pages.indexOf(page), page.width, page.height));
             final text = TokenizedPage.fromTokens(tokens).text;
             residualPixels.addAll(engine
                 .detect(text, options: _settings.state.detectionOptions)
@@ -686,3 +694,5 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
     ));
   }
 }
+
+OcrImage _upscaleBy((Uint8List, double) args) => upscaleForOcr(args.$1, factor: args.$2);
