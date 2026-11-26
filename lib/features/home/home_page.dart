@@ -8,7 +8,10 @@ import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../core/storage/activity_log.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/illustrations.dart';
+import '../../core/widgets/motion.dart';
 import '../document_import/import_actions.dart';
+import '../history/history_page.dart';
 import '../scanning/scan_session_cubit.dart';
 import '../scanning/scan_session_state.dart';
 import 'app_shell.dart';
@@ -39,51 +42,58 @@ class HomePage extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 20),
-                const _Specimen(),
+                const Entrance(child: _Specimen()),
                 const SizedBox(height: 22),
-                Text('Black it out\nbefore you share.', style: context.text.headlineLarge),
+                Entrance(
+                  delay: Entrance.step(1),
+                  child: Text('Black it out\nbefore you share.', style: context.text.headlineLarge),
+                ),
                 const SizedBox(height: 22),
                 const _ContinueCard(),
-                GradientButton(
-                  label: 'Choose a photo or screenshot',
-                  height: 54,
-                  onPressed: () => ImportActions.pickImage(context, ImageSource.gallery),
+                Entrance(
+                  delay: Entrance.step(2),
+                  child: GradientButton(
+                    label: 'Choose a photo or screenshot',
+                    icon: Icons.add_photo_alternate_outlined,
+                    height: 54,
+                    onPressed: () => ImportActions.pickImage(context, ImageSource.gallery),
+                  ),
                 ),
                 const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => ImportActions.pickFile(context),
-                        icon: const Icon(Icons.description_outlined, size: 20),
-                        label: const Text('PDF or file'),
+                Entrance(
+                  delay: Entrance.step(3),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => ImportActions.pickFile(context),
+                          icon: const Icon(Icons.description_outlined, size: 20),
+                          label: const Text('PDF or file'),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => ImportActions.pickImage(context, ImageSource.camera),
-                        icon: const Icon(Icons.photo_camera_outlined, size: 20),
-                        label: const Text('Camera'),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: OutlinedButton.icon(
+                          onPressed: () => ImportActions.pickImage(context, ImageSource.camera),
+                          icon: const Icon(Icons.photo_camera_outlined, size: 20),
+                          label: const Text('Camera'),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
                 const SizedBox(height: 6),
                 Wrap(
                   spacing: 4,
                   children: [
-                    TextButton(
-                      onPressed: () => ImportActions.openTextEditor(context),
-                      child: const Text('Paste text'),
-                    ),
+                    TextButton(onPressed: () => ImportActions.openTextEditor(context), child: const Text('Paste text')),
                     TextButton(
                       onPressed: () => ImportActions.showSamplesSheet(context),
                       child: const Text('Try a sample'),
                     ),
                   ],
                 ),
-                const _RecentDocuments(),
+                Entrance(delay: Entrance.step(4), child: const _RecentDocuments()),
               ],
             ),
           ),
@@ -93,59 +103,40 @@ class HomePage extends StatelessWidget {
   }
 }
 
-/// A small drawing of a document after ShareLess: one line found and
-/// highlighted, two blacked out. Shows what the app does without a slogan.
-class _Specimen extends StatelessWidget {
+/// A small drawing of a document going through ShareLess: three private
+/// lines are found, two are blacked out and the address is left marked.
+/// Plays once when the home screen opens.
+class _Specimen extends StatefulWidget {
   const _Specimen();
 
   @override
-  Widget build(BuildContext context) {
-    final p = context.palette;
-    final text = p.title.withValues(alpha: context.isDark ? 0.22 : 0.13);
-    Widget line(double w, {Color? color}) => Container(
-          height: 9,
-          width: w,
-          decoration: BoxDecoration(color: color ?? text, borderRadius: BorderRadius.circular(1.5)),
-        );
-    Widget label(String t) => SizedBox(
-          width: 74,
-          child: Text(t, style: context.text.labelSmall?.copyWith(fontSize: 11, letterSpacing: 0.2)),
-        );
-    final redact = context.isDark ? Colors.black : AppColors.ink;
-    return ExcludeSemantics(
-      child: Container(
-        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
-        decoration: BoxDecoration(
-          color: p.card,
-          border: Border.all(color: p.border),
-          borderRadius: BorderRadius.circular(AppRadii.card),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(children: [line(120), const Spacer(), line(44)]),
-            const SizedBox(height: 14),
-            Row(children: [label('Name'), line(132, color: redact)]),
-            const SizedBox(height: 10),
-            Row(children: [label('Aadhaar'), line(112, color: redact), const SizedBox(width: 6), line(34)]),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                label('Address'),
-                Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 3),
-                  decoration: BoxDecoration(color: p.marker, borderRadius: BorderRadius.circular(2)),
-                  child: line(150, color: AppColors.ink.withValues(alpha: 0.28)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(children: [label('Amount'), line(58)]),
-          ],
-        ),
-      ),
-    );
+  State<_Specimen> createState() => _SpecimenState();
+}
+
+class _SpecimenState extends State<_Specimen> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+  var _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (reduceMotion(context)) {
+      _c.value = 1;
+    } else {
+      _c.forward(from: 0.05);
+    }
   }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RedactDemo(progress: _c, blackenAll: false);
 }
 
 class _ContinueCard extends StatelessWidget {
@@ -169,8 +160,12 @@ class _ContinueCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('Continue with ${doc.name}',
-                          maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
+                      Text(
+                        'Continue with ${doc.name}',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: context.text.titleSmall,
+                      ),
                       Text(
                         reviewed
                             ? '${s.findings.length} found, ${s.redactionCount} marked to black out'
@@ -203,21 +198,20 @@ class _RecentDocuments extends StatelessWidget {
       builder: (context, s) {
         final recent = s.entries.where((e) => e.kind == ActivityKind.redaction || e.kind == ActivityKind.scan).toList();
         final seen = <String>{};
-        final unique = [for (final e in recent) if (seen.add(e.documentName)) e].take(3).toList();
+        final unique = [
+          for (final e in recent)
+            if (seen.add(e.documentName)) e,
+        ].take(3).toList();
         if (unique.isEmpty) return const SizedBox.shrink();
         return Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             SectionHeader(
               'Recent',
-              padding: const EdgeInsets.fromLTRB(0, 22, 0, 4),
+              padding: const EdgeInsets.fromLTRB(4, 22, 0, 6),
               trailing: TextButton(onPressed: () => context.go(Routes.history), child: const Text('See all')),
             ),
-            for (var i = 0; i < unique.length; i++) ...[
-              const Divider(),
-              _RecentRow(entry: unique[i]),
-            ],
-            const Divider(),
+            GroupCard(dividerIndent: 64, children: [for (final e in unique) _RecentRow(entry: e)]),
           ],
         );
       },
@@ -231,30 +225,20 @@ class _RecentRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final when = DateFormat('d MMM, h:mm a').format(entry.at);
     final redacted = entry.kind == ActivityKind.redaction;
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(entry.documentName, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
-                const SizedBox(height: 2),
-                Text(
-                  redacted ? '${entry.redactions} blacked out' : '${entry.findings} found',
-                  style: context.text.bodySmall,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: 12),
-          Text(when, style: context.text.bodySmall),
-        ],
-      ),
+    return DocRow(
+      icon: activityIcon(entry.kind),
+      tone: activityTone(entry.kind),
+      title: entry.documentName,
+      subtitle: redacted ? '${entry.redactions} blacked out' : '${entry.findings} found',
+      trailing: _when(entry.at),
+      onTap: () => context.go(Routes.history),
     );
   }
+}
+
+String _when(DateTime at) {
+  final now = DateTime.now();
+  final sameDay = at.year == now.year && at.month == now.month && at.day == now.day;
+  return DateFormat(sameDay ? 'h:mm a' : 'd MMM').format(at);
 }

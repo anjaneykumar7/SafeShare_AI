@@ -145,7 +145,7 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
         step('read', StepStatus.running);
         textPage = TokenizedPage.fromPlainText(doc.text!);
         step('read', StepStatus.done,
-            detail: '${textPage.tokens.length} words, ${doc.text!.length} characters', progress: 0.2);
+            detail: '${textPage.tokens.length} words', progress: 0.2);
       } else {
         step('prepare', StepStatus.running);
         final prepared = await processor.preparePages(
@@ -157,7 +157,7 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
         );
         check();
         step('prepare', StepStatus.done,
-            detail: '${prepared.length} page${prepared.length == 1 ? '' : 's'} rendered locally',
+            detail: '${prepared.length} page${prepared.length == 1 ? '' : 's'}',
             progress: 0.25);
 
         step('ocr', StepStatus.running);
@@ -202,9 +202,9 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
         final words = pages.fold<int>(0, (n, p) => n + p.text.tokens.length);
         if (!ocrOk && !usedLayer) {
           step('ocr', StepStatus.skipped,
-              detail: 'OCR is unavailable here. Use manual redaction.', progress: 0.65);
+              detail: 'Not available', progress: 0.65);
         } else {
-          step('ocr', StepStatus.done, detail: '$words words recognised on this device', progress: 0.65);
+          step('ocr', StepStatus.done, detail: '$words words', progress: 0.65);
         }
       }
 
@@ -255,11 +255,11 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
           }
           step('visual', StepStatus.done,
               detail: visualFindings.isEmpty
-                  ? 'No photos or codes found'
-                  : '${visualFindings.length} photo/code region${visualFindings.length == 1 ? '' : 's'} found on this device');
+                  ? 'None'
+                  : '${visualFindings.length} found');
         } else {
           step('visual', StepStatus.skipped,
-              detail: wantFaces || wantCodes ? 'Not available here. Use Draw to cover photos and QR codes.' : 'Turned off');
+              detail: wantFaces || wantCodes ? 'Not available' : 'Off');
         }
       }
 
@@ -274,7 +274,7 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
         }
       }
       step('rules', StepStatus.done,
-          detail: '${ruleFindings.length} item${ruleFindings.length == 1 ? '' : 's'} found by patterns & checksums',
+          detail: '${ruleFindings.length} found',
           progress: 0.75);
 
       // On-device contextual AI (original content → on-device only).
@@ -283,7 +283,7 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
       String? aiNote;
       var rejected = 0;
       if (!settings.useOnDeviceAiForDetection) {
-        step('ai', StepStatus.skipped, detail: 'Turned off in Detection preferences', progress: 0.9);
+        step('ai', StepStatus.skipped, detail: 'Off', progress: 0.9);
       } else {
         step('ai', StepStatus.running);
         final aiPages = textPage != null ? [textPage] : pages.map((p) => p.text).toList();
@@ -300,11 +300,10 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
         findings = mergeFindings(ruleFindings, aiFindings);
         if (provider == null) {
           step('ai', StepStatus.skipped,
-              detail: '${aiNote ?? 'No on-device model'} - using deterministic detection', progress: 0.9);
+              detail: aiNote == null ? 'Not available' : 'Not used', progress: 0.9);
         } else {
           step('ai', StepStatus.done,
-              detail: '${aiFindings.length} added by ${provider.label}'
-                  '${rejected > 0 ? ' ($rejected unverifiable suggestion${rejected == 1 ? '' : 's'} rejected)' : ''}',
+              detail: aiFindings.isEmpty ? 'Nothing more' : '${aiFindings.length} more',
               progress: 0.9);
         }
       }
@@ -318,7 +317,7 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
         boxes[f.id] = page.text.boxesForRange(f.start, f.end, padding: 4);
       }
       final risk = const RiskScorer().assess(findings);
-      step('score', StepStatus.done, detail: 'Risk score ${risk.score}/100', progress: 1);
+      step('score', StepStatus.done, progress: 1);
 
       emit(state.copyWith(
         phase: SessionPhase.reviewed,

@@ -6,6 +6,8 @@ import '../../app/theme.dart';
 import '../../core/storage/activity_log.dart';
 import '../../core/storage/settings_store.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/illustrations.dart';
+import '../../core/widgets/motion.dart';
 import '../home/app_shell.dart';
 
 enum _Filter { all, scans, redactions, shares, ai }
@@ -39,7 +41,9 @@ class _HistoryPageState extends State<HistoryPage> {
       context: context,
       builder: (d) => AlertDialog(
         title: const Text('Clear history?'),
-        content: const Text('This deletes all activity entries stored by ShareLess. Files you already shared are not affected.'),
+        content: const Text(
+          'This deletes all activity entries stored by ShareLess. Files you already shared are not affected.',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Clear')),
@@ -56,7 +60,11 @@ class _HistoryPageState extends State<HistoryPage> {
       appBar: AppBar(
         title: const Text('History'),
         actions: [
-          IconButton(tooltip: 'Clear history', onPressed: () => _confirmClear(context), icon: const Icon(Icons.delete_outline)),
+          IconButton(
+            tooltip: 'Clear history',
+            onPressed: () => _confirmClear(context),
+            icon: const Icon(Icons.delete_outline),
+          ),
         ],
       ),
       body: BlocBuilder<ActivityLog, ActivityState>(
@@ -77,8 +85,10 @@ class _HistoryPageState extends State<HistoryPage> {
                     if (!s.chainValid)
                       Padding(
                         padding: const EdgeInsets.only(bottom: 8),
-                        child: Text('This log was changed outside the app.',
-                            style: context.text.bodySmall?.copyWith(color: AppColors.risk)),
+                        child: Text(
+                          'This log was changed outside the app.',
+                          style: context.text.bodySmall?.copyWith(color: AppColors.risk),
+                        ),
                       ),
                     TextTabs<_Filter>(
                       items: const [
@@ -102,11 +112,16 @@ class _HistoryPageState extends State<HistoryPage> {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 12),
                     if (entries.isEmpty)
                       Padding(
-                        padding: const EdgeInsets.only(top: 32),
-                        child: Text('Nothing here yet.', style: context.text.bodyMedium?.copyWith(color: context.palette.muted)),
+                        padding: const EdgeInsets.only(top: 48),
+                        child: EmptyState(
+                          art: const StackedPages(size: 112),
+                          title: s.entries.isEmpty ? 'No history yet' : 'Nothing here',
+                          message: s.entries.isEmpty
+                              ? 'Files you check show up here. Only names and counts are kept.'
+                              : 'Nothing of this kind yet.',
+                        ),
                       )
                     else
                       ..._grouped(context, entries),
@@ -121,25 +136,31 @@ class _HistoryPageState extends State<HistoryPage> {
   }
 
   List<Widget> _grouped(BuildContext context, List<ActivityEntry> entries) {
-    final out = <Widget>[];
-    String? lastDay;
+    final days = <String, List<ActivityEntry>>{};
     final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
     for (final e in entries) {
-      final d = DateTime(e.at.year, e.at.month, e.at.day);
-      final diff = DateTime(now.year, now.month, now.day).difference(d).inDays;
-      final day = diff == 0 ? 'Today' : diff == 1 ? 'Yesterday' : DateFormat('EEE, d MMM yyyy').format(e.at);
-      if (day != lastDay) {
-        out.add(Padding(
-          padding: const EdgeInsets.fromLTRB(0, 20, 0, 6),
-          child: Text(day, style: context.text.labelMedium?.copyWith(color: context.palette.muted)),
-        ));
-        lastDay = day;
-      } else {
-        out.add(const Divider());
-      }
-      out.add(_EntryTile(entry: e));
+      final diff = today.difference(DateTime(e.at.year, e.at.month, e.at.day)).inDays;
+      final day = diff == 0
+          ? 'Today'
+          : diff == 1
+          ? 'Yesterday'
+          : DateFormat('EEE, d MMM yyyy').format(e.at);
+      days.putIfAbsent(day, () => []).add(e);
     }
-    return out;
+    var i = 0;
+    return [
+      for (final MapEntry(key: day, value: list) in days.entries)
+        Entrance(
+          key: ValueKey('$_filter-$day'),
+          delay: Entrance.step(i++),
+          child: GroupCard(
+            title: day,
+            dividerIndent: 64,
+            children: [for (final e in list) _EntryTile(entry: e)],
+          ),
+        ),
+    ];
   }
 }
 
@@ -148,46 +169,27 @@ class _EntryTile extends StatelessWidget {
   final ActivityEntry entry;
 
   String get _subtitle => switch (entry.kind) {
-        ActivityKind.scan => '${entry.findings} found',
-        ActivityKind.redaction => '${entry.redactions} blacked out',
-        ActivityKind.export => 'Saved${entry.detail != null ? ' as ${entry.detail}' : ''}',
-        ActivityKind.share => 'Shared${entry.detail != null ? ' as ${entry.detail}' : ''}',
-        ActivityKind.cloudConsent => 'Sent to cloud AI',
-        ActivityKind.aiSummary => 'Summary',
-        ActivityKind.saved => 'Saved to Library',
-      };
+    ActivityKind.scan => '${entry.findings} found',
+    ActivityKind.redaction => '${entry.redactions} blacked out',
+    ActivityKind.export => 'Saved${entry.detail != null ? ' as ${entry.detail}' : ''}',
+    ActivityKind.share => 'Shared${entry.detail != null ? ' as ${entry.detail}' : ''}',
+    ActivityKind.cloudConsent => 'Sent to cloud AI',
+    ActivityKind.aiSummary => 'Summary',
+    ActivityKind.saved => 'Saved to Library',
+  };
 
   @override
   Widget build(BuildContext context) {
     final checkKinds = {ActivityKind.redaction, ActivityKind.export, ActivityKind.share, ActivityKind.saved};
     final unchecked = checkKinds.contains(entry.kind) && !entry.verified;
-    return InkWell(
+    return DocRow(
+      icon: activityIcon(entry.kind),
+      tone: activityTone(entry.kind),
+      title: entry.documentName,
+      subtitle: unchecked ? '$_subtitle, check it' : _subtitle,
+      subtitleColor: unchecked ? AppColors.warning : null,
+      trailing: DateFormat('h:mm a').format(entry.at),
       onTap: () => _showDetails(context),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(entry.documentName, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
-                  const SizedBox(height: 2),
-                  Text(
-                    unchecked ? '$_subtitle, check it' : _subtitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.bodySmall?.copyWith(color: unchecked ? AppColors.warning : null),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text(DateFormat('h:mm a').format(entry.at), style: context.text.bodySmall),
-          ],
-        ),
-      ),
     );
   }
 
@@ -236,3 +238,20 @@ class _EntryTile extends StatelessWidget {
     );
   }
 }
+
+IconData activityIcon(ActivityKind kind) => switch (kind) {
+  ActivityKind.scan => Icons.search,
+  ActivityKind.redaction => Icons.visibility_off_outlined,
+  ActivityKind.export => Icons.download_outlined,
+  ActivityKind.share => Icons.ios_share,
+  ActivityKind.cloudConsent => Icons.cloud_upload_outlined,
+  ActivityKind.aiSummary => Icons.notes,
+  ActivityKind.saved => Icons.folder_outlined,
+};
+
+/// Marker for "found", ink for "blacked out", plain for the rest.
+TileTone activityTone(ActivityKind kind) => switch (kind) {
+  ActivityKind.scan => TileTone.found,
+  ActivityKind.redaction => TileTone.redacted,
+  _ => TileTone.plain,
+};

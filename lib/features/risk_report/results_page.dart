@@ -205,7 +205,8 @@ class _HowChecked extends StatelessWidget {
       if (state.ocrEngine != null) ('Text', state.ocrEngine!),
       if (state.visualEngine != null) ('Photos, codes', state.visualEngine!),
       ('Rules', 'Patterns and checksums'),
-      ('AI', ai != null ? '${ai.label}, $aiAdded added' : 'Not used'),
+      ('AI', ai != null ? '${ai.label}, $aiAdded added' : (state.contextualNote ?? 'Not used')),
+      if (state.aiRejected > 0) ('AI ignored', '${state.aiRejected} unverified'),
       ('Time', '${(state.analysisMs / 1000).toStringAsFixed(1)} s on this phone'),
     ];
     final read = state.isText

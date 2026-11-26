@@ -23,7 +23,8 @@ class PrivacyPage extends StatelessWidget {
       builder: (d) => AlertDialog(
         title: const Text('Delete all local data?'),
         content: const Text(
-            'Clears history, library items, AI request log and the open document. Files already shared outside the app are not affected.'),
+          'Clears history, library items, AI request log and the open document. Files already shared outside the app are not affected.',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Delete')),
@@ -53,68 +54,96 @@ class PrivacyPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const _Group('AI'),
-                _Row(
-                  title: 'On this phone',
-                  value: ai.onDevice.available ? (ai.onDevice.provider?.label ?? 'Ready') : 'Not available',
-                  onTap: () => context.push(Routes.aiDashboard),
+                GroupCard(
+                  title: 'AI',
+                  children: [
+                    SettingRow(
+                      title: 'On this phone',
+                      value: ai.onDevice.available ? shortProvider(ai.onDevice.provider?.label) : 'Not available',
+                      onTap: () => context.push(Routes.aiDashboard),
+                    ),
+                    SettingRow(
+                      title: 'Cloud',
+                      value: s.localOnlyMode ? 'Off' : (ai.cloudReady ? 'Asks each time' : 'Not set up'),
+                      onTap: () => context.push(Routes.aiDashboard),
+                    ),
+                    SwitchRow(title: 'Never use the cloud', value: s.localOnlyMode, onChanged: settings.setLocalOnly),
+                    SwitchRow(
+                      title: 'Use phone AI to find more',
+                      value: s.useOnDeviceAiForDetection,
+                      onChanged: settings.setUseOnDeviceAi,
+                    ),
+                  ],
                 ),
                 if (ai.onDevice.status == 'downloadable' || ai.onDevice.status == 'downloading') ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   ModelDownloadCard(status: ai.onDevice.status!),
-                  const SizedBox(height: 8),
                 ],
-                const Divider(),
-                _Row(
-                  title: 'Cloud',
-                  value: s.localOnlyMode ? 'Off' : (ai.cloudReady ? 'Asks each time' : 'Not set up'),
-                  onTap: () => context.push(Routes.aiDashboard),
+                GroupCard(
+                  title: 'Finding',
+                  children: [
+                    SwitchRow(
+                      title: 'Code secrets (.env, tokens)',
+                      value: s.developerMode,
+                      onChanged: settings.setDeveloperMode,
+                    ),
+                    SettingRow(
+                      title: 'What to look for',
+                      value: s.disabledCategories.isEmpty ? 'Everything' : '${s.disabledCategories.length} off',
+                      onTap: () => context.push(Routes.detectionPrefs),
+                    ),
+                  ],
                 ),
-                const Divider(),
-                _Switch('Never use the cloud', s.localOnlyMode, settings.setLocalOnly),
-                const Divider(),
-                _Switch('Use phone AI to find more', s.useOnDeviceAiForDetection, settings.setUseOnDeviceAi),
-                const _Group('Finding'),
-                _Switch('Code secrets (.env, tokens)', s.developerMode, settings.setDeveloperMode),
-                const Divider(),
-                _Row(
-                  title: 'What to look for',
-                  value: s.disabledCategories.isEmpty ? 'Everything' : '${s.disabledCategories.length} off',
-                  onTap: () => context.push(Routes.detectionPrefs),
-                ),
-                const _Group('Storage'),
-                _Switch('Keep history', s.keepHistory, settings.setKeepHistory),
-                const Divider(),
-                _Row(
-                  title: 'Library',
-                  value: library.items.isEmpty ? 'Empty' : '${library.items.length} · ${formatBytes(library.totalBytes)}',
-                  trailing: TextButton(
-                    onPressed: library.items.isEmpty ? null : () => context.read<LibraryStore>().clear(),
-                    child: const Text('Clear'),
-                  ),
-                ),
-                const Divider(),
-                InkWell(
-                  onTap: () => _clearAll(context),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    child: Text('Delete everything', style: context.text.bodyMedium?.copyWith(color: AppColors.risk)),
-                  ),
+                GroupCard(
+                  title: 'Storage',
+                  children: [
+                    SwitchRow(title: 'Keep history', value: s.keepHistory, onChanged: settings.setKeepHistory),
+                    SettingRow(
+                      title: 'Library',
+                      value: library.items.isEmpty
+                          ? 'Empty'
+                          : '${library.items.length} · ${formatBytes(library.totalBytes)}',
+                      trailing: library.items.isEmpty
+                          ? null
+                          : Padding(
+                              padding: const EdgeInsets.only(left: 4),
+                              child: TextButton(
+                                onPressed: () => context.read<LibraryStore>().clear(),
+                                child: const Text('Clear'),
+                              ),
+                            ),
+                    ),
+                    SettingRow(title: 'Delete everything', color: AppColors.risk, onTap: () => _clearAll(context)),
+                  ],
                 ),
                 const _Group('Look'),
-                TextTabs<ThemeMode>(
+                SlidingChoice<ThemeMode>(
                   items: const [(ThemeMode.system, 'System'), (ThemeMode.light, 'Light'), (ThemeMode.dark, 'Dark')],
                   selected: s.themeMode,
                   onSelected: settings.setThemeMode,
                 ),
-                const _Group('More'),
-                _Row(title: 'AI activity', onTap: () => context.push(Routes.aiDashboard)),
-                const Divider(),
-                _Row(title: 'What this phone can do', onTap: () => context.push(Routes.compatibility)),
-                const Divider(),
-                _Row(title: 'Help and about', onTap: () => context.push(Routes.about)),
-                const SizedBox(height: 24),
-                Text('Cloud AI always asks first and only gets blacked-out text.', style: context.text.bodySmall),
+                GroupCard(
+                  title: 'More',
+                  children: [
+                    SettingRow(title: 'AI activity', onTap: () => context.push(Routes.aiDashboard)),
+                    SettingRow(title: 'What this phone can do', onTap: () => context.push(Routes.compatibility)),
+                    SettingRow(title: 'Help and about', onTap: () => context.push(Routes.about)),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.lock_outline, size: 16, color: context.palette.muted),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Cloud AI always asks first and only gets blacked-out text.',
+                        style: context.text.bodySmall,
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -124,6 +153,13 @@ class PrivacyPage extends StatelessWidget {
   }
 }
 
+/// "Gemini Nano (Android AICore)" -> "Gemini Nano": fits a settings row.
+String shortProvider(String? label) {
+  if (label == null || label.isEmpty) return 'Ready';
+  final i = label.indexOf(' (');
+  return i > 0 ? label.substring(0, i) : label;
+}
+
 class _Group extends StatelessWidget {
   const _Group(this.title);
   final String title;
@@ -131,61 +167,8 @@ class _Group extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(0, 24, 0, 4),
+      padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
       child: Text(title, style: context.text.labelMedium?.copyWith(color: context.palette.muted)),
-    );
-  }
-}
-
-class _Row extends StatelessWidget {
-  const _Row({required this.title, this.value, this.onTap, this.trailing});
-  final String title;
-  final String? value;
-  final VoidCallback? onTap;
-  final Widget? trailing;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: Padding(
-        padding: EdgeInsets.symmetric(vertical: trailing == null ? 14 : 4),
-        child: Row(
-          children: [
-            Expanded(child: Text(title, style: context.text.bodyMedium)),
-            if (value != null)
-              Flexible(
-                child: Text(value!,
-                    textAlign: TextAlign.right,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.text.bodyMedium?.copyWith(color: context.palette.muted)),
-              ),
-            ?trailing,
-            if (onTap != null) ...[
-              const SizedBox(width: 4),
-              Icon(Icons.chevron_right, size: 20, color: context.palette.muted),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _Switch extends StatelessWidget {
-  const _Switch(this.title, this.value, this.onChanged);
-  final String title;
-  final bool value;
-  final ValueChanged<bool> onChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    return SwitchListTile(
-      contentPadding: EdgeInsets.zero,
-      value: value,
-      onChanged: onChanged,
-      title: Text(title, style: context.text.bodyMedium),
     );
   }
 }

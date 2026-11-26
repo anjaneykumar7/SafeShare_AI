@@ -4,33 +4,37 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/illustrations.dart';
+import '../../core/widgets/motion.dart';
+
+enum _Art { redact, onDevice, consent }
 
 class _Slide {
-  const _Slide(this.icon, this.title, this.body, this.points);
-  final IconData icon;
+  const _Slide(this.art, this.title, this.body, this.loop);
+  final _Art art;
   final String title;
   final String body;
-  final List<String> points;
+  final Duration loop;
 }
 
 const _slides = [
   _Slide(
-    Icons.visibility_off_outlined,
-    'Hide what you don\u2019t want to share.',
+    _Art.redact,
+    'Hide what you don’t want to share.',
     'Black out ID numbers, addresses and keys in screenshots, PDFs and text.',
-    [],
+    Duration(milliseconds: 4200),
   ),
   _Slide(
-    Icons.smartphone_outlined,
+    _Art.onDevice,
     'It stays on your phone.',
     'Reading, finding and blacking out all happen here. No sign-in.',
-    [],
+    Duration(milliseconds: 4600),
   ),
   _Slide(
-    Icons.cloud_off_outlined,
+    _Art.consent,
     'Cloud AI only if you say yes.',
     'You see the exact text before anything is sent.',
-    [],
+    Duration(milliseconds: 4600),
   ),
 ];
 
@@ -51,16 +55,19 @@ class _OnboardingPageState extends State<OnboardingPage> {
     super.dispose();
   }
 
+  void _finish() => context.go('${Routes.compatibility}?onboarding=1');
+
   void _next() {
     if (_index < _slides.length - 1) {
-      _controller.nextPage(duration: const Duration(milliseconds: 260), curve: Curves.easeOut);
+      _controller.nextPage(duration: const Duration(milliseconds: 420), curve: Curves.easeInOutCubic);
     } else {
-      context.go('${Routes.compatibility}?onboarding=1');
+      _finish();
     }
   }
 
   @override
   Widget build(BuildContext context) {
+    final last = _index == _slides.length - 1;
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -75,9 +82,10 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     children: [
                       const BrandTitle(),
                       const Spacer(),
-                      TextButton(
-                        onPressed: () => context.go('${Routes.compatibility}?onboarding=1'),
-                        child: const Text('Skip'),
+                      AnimatedOpacity(
+                        opacity: last ? 0 : 1,
+                        duration: Motion.fast,
+                        child: TextButton(onPressed: last ? null : _finish, child: const Text('Skip')),
                       ),
                     ],
                   ),
@@ -87,20 +95,43 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     controller: _controller,
                     itemCount: _slides.length,
                     onPageChanged: (i) => setState(() => _index = i),
-                    itemBuilder: (context, i) => _SlideView(slide: _slides[i]),
+                    itemBuilder: (context, i) => AnimatedBuilder(
+                      animation: _controller,
+                      builder: (context, child) {
+                        final page = _controller.hasClients && _controller.position.haveDimensions
+                            ? _controller.page ?? _index.toDouble()
+                            : _index.toDouble();
+                        return _SlideView(slide: _slides[i], offset: i - page, active: i == _index);
+                      },
+                    ),
                   ),
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
                   child: Row(
                     children: [
-                      Text('${_index + 1} of ${_slides.length}', style: context.text.bodySmall),
+                      _Dots(
+                        count: _slides.length,
+                        index: _index,
+                        onTap: (i) {
+                          _controller.animateToPage(
+                            i,
+                            duration: const Duration(milliseconds: 420),
+                            curve: Curves.easeInOutCubic,
+                          );
+                        },
+                      ),
                       const Spacer(),
-                      SizedBox(
-                        width: 160,
-                        child: GradientButton(
-                          label: _index == _slides.length - 1 ? 'Start' : 'Next',
-                          onPressed: _next,
+                      AnimatedSize(
+                        duration: Motion.medium,
+                        curve: Motion.ease,
+                        child: SizedBox(
+                          width: last ? 180 : 132,
+                          child: GradientButton(
+                            label: last ? 'Start' : 'Next',
+                            trailingIcon: Icons.arrow_forward,
+                            onPressed: _next,
+                          ),
                         ),
                       ),
                     ],
@@ -115,38 +146,126 @@ class _OnboardingPageState extends State<OnboardingPage> {
   }
 }
 
-class _SlideView extends StatelessWidget {
-  const _SlideView({required this.slide});
-  final _Slide slide;
+/// Page position: a short bar for each slide, the current one long and ink.
+class _Dots extends StatelessWidget {
+  const _Dots({required this.count, required this.index, required this.onTap});
+  final int count;
+  final int index;
+  final ValueChanged<int> onTap;
 
   @override
   Widget build(BuildContext context) {
-    return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 72, 20, 16),
+    return Semantics(
+      label: 'Page ${index + 1} of $count',
+      child: Row(
+        children: [
+          for (var i = 0; i < count; i++)
+            GestureDetector(
+              onTap: () => onTap(i),
+              behavior: HitTestBehavior.opaque,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 12),
+                child: AnimatedContainer(
+                  duration: Motion.medium,
+                  curve: Motion.ease,
+                  width: i == index ? 26 : 8,
+                  height: 6,
+                  decoration: BoxDecoration(
+                    color: i == index ? context.colors.primary : context.palette.border,
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SlideView extends StatefulWidget {
+  const _SlideView({required this.slide, required this.offset, required this.active});
+  final _Slide slide;
+
+  /// Distance from the centre of the viewport in pages (-1..1 while swiping).
+  final double offset;
+  final bool active;
+
+  @override
+  State<_SlideView> createState() => _SlideViewState();
+}
+
+class _SlideViewState extends State<_SlideView> with SingleTickerProviderStateMixin, LoopingTimeline {
+  @override
+  Duration get loopDuration => widget.slide.loop;
+
+  @override
+  double get restAt => 0.85;
+
+  @override
+  bool get loopActive => widget.active;
+
+  @override
+  void didUpdateWidget(_SlideView old) {
+    super.didUpdateWidget(old);
+    if (old.active != widget.active) {
+      // Start the drawing from the beginning each time its page arrives.
+      timeline.stop();
+      timeline.value = 0;
+      syncTimeline();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final d = widget.offset.clamp(-1.0, 1.0);
+    final width = MediaQuery.sizeOf(context).width.clamp(0, 560).toDouble();
+    final art = switch (widget.slide.art) {
+      _Art.redact => SizedBox(width: 300, child: RedactDemo(progress: timeline, loop: true)),
+      _Art.onDevice => SizedBox(width: 280, height: 250, child: OnDeviceDemo(progress: timeline)),
+      _Art.consent => SizedBox(width: 280, height: 250, child: ConsentDemo(progress: timeline)),
+    };
+    final fade = (1 - d.abs() * 1.6).clamp(0.0, 1.0);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(slide.icon, size: 32, color: context.palette.title),
-          const SizedBox(height: 24),
-          Text(slide.title, style: context.text.headlineLarge),
-          const SizedBox(height: 12),
-          Text(slide.body, style: context.text.bodyLarge?.copyWith(color: context.palette.muted)),
-          if (slide.points.isNotEmpty) const SizedBox(height: 24),
-          for (final p in slide.points)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Row(
+          // The drawing moves a little slower than the page: depth.
+          Expanded(
+            child: Transform.translate(
+              offset: Offset(-d * width * 0.35, 0),
+              child: Opacity(
+                opacity: (1 - d.abs() * 0.9).clamp(0.0, 1.0),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 360, maxHeight: 330),
+                    // Full width, so the drawing scales up to fill it.
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: FittedBox(child: art),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
+          Transform.translate(
+            offset: Offset(d * width * 0.18, 0),
+            child: Opacity(
+              opacity: fade,
+              child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Icon(Icons.check, color: context.colors.primary, size: 20),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(child: Text(p, style: context.text.bodyLarge)),
+                  Text(widget.slide.title, style: context.text.headlineLarge),
+                  const SizedBox(height: 10),
+                  Text(widget.slide.body, style: context.text.bodyLarge?.copyWith(color: context.palette.muted)),
                 ],
               ),
             ),
+          ),
+          const SizedBox(height: 8),
         ],
       ),
     );
