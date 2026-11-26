@@ -93,17 +93,17 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
     final steps = doc.kind == DocumentKind.text
         ? const [
             AnalysisStep('read', 'Reading text'),
-            AnalysisStep('rules', 'Detecting sensitive information'),
-            AnalysisStep('ai', 'On-device contextual AI'),
-            AnalysisStep('score', 'Preparing redaction suggestions'),
+            AnalysisStep('rules', 'Finding private details'),
+            AnalysisStep('ai', 'Checking with phone AI'),
+            AnalysisStep('score', 'Getting it ready'),
           ]
         : const [
-            AnalysisStep('prepare', 'Preparing pages'),
-            AnalysisStep('ocr', 'Extracting text (OCR)'),
-            AnalysisStep('visual', 'Finding photos and QR codes'),
-            AnalysisStep('rules', 'Detecting sensitive information'),
-            AnalysisStep('ai', 'On-device contextual AI'),
-            AnalysisStep('score', 'Preparing redaction suggestions'),
+            AnalysisStep('prepare', 'Opening pages'),
+            AnalysisStep('ocr', 'Reading the text'),
+            AnalysisStep('visual', 'Looking for photos and QR codes'),
+            AnalysisStep('rules', 'Finding private details'),
+            AnalysisStep('ai', 'Checking with phone AI'),
+            AnalysisStep('score', 'Getting it ready'),
           ];
     emit(state.copyWith(
       phase: SessionPhase.analyzing,

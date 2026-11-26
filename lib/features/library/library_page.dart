@@ -68,7 +68,7 @@ class LibraryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Library'), centerTitle: false),
+      appBar: AppBar(title: const Text('Library')),
       body: BlocBuilder<LibraryStore, LibraryState>(
         builder: (context, s) {
           return ListView(
@@ -78,63 +78,45 @@ class LibraryPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    InfoBanner(
-                      icon: Icons.lock_outline_rounded,
-                      title: 'Only redacted copies are kept here',
-                      message: s.persistent
-                          ? 'They live in the app\u2019s private storage, not your gallery. Originals are never saved.'
-                          : 'On the web they last until you close the tab. Originals are never saved.',
-                      color: AppColors.safe,
-                      background: context.palette.safeBg,
+                    Text(
+                      s.persistent ? 'Blacked-out copies you kept.' : 'Blacked-out copies, until you close this tab.',
+                      style: context.text.bodySmall,
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 8),
                     if (s.items.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 40),
-                        child: EmptyState(
-                          icon: Icons.folder_open_rounded,
-                          title: 'Your library is empty',
-                          message: 'After exporting, choose "Keep redacted copy in Library" to find it here.',
-                        ),
+                      Padding(
+                        padding: const EdgeInsets.only(top: 24),
+                        child: Text('Nothing kept yet.', style: context.text.bodyMedium?.copyWith(color: context.palette.muted)),
                       )
-                    else ...[
-                      Text('${s.items.length} item${s.items.length == 1 ? '' : 's'} · ${formatBytes(s.totalBytes)}',
-                          style: context.text.bodySmall),
-                      const SizedBox(height: 8),
-                      for (final item in s.items)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: SurfaceCard(
-                            padding: const EdgeInsets.all(12),
-                            onTap: () => _open(context, item),
+                    else
+                      for (var i = 0; i < s.items.length; i++) ...[
+                        const Divider(),
+                        InkWell(
+                          onTap: () => _open(context, s.items[i]),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
                             child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                IconWell(
-                                  icon: item.isPdf
-                                      ? Icons.picture_as_pdf_rounded
-                                      : item.isImage
-                                          ? Icons.image_rounded
-                                          : Icons.notes_rounded,
-                                ),
-                                const SizedBox(width: 12),
                                 Expanded(
                                   child: Column(
                                     crossAxisAlignment: CrossAxisAlignment.start,
                                     children: [
-                                      Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
-                                      Text(
-                                        '${DateFormat('d MMM, h:mm a').format(item.createdAt)} · ${formatBytes(item.sizeBytes)} · ${item.redactions} redactions',
-                                        style: context.text.bodySmall,
-                                      ),
+                                      Text(s.items[i].name,
+                                          maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
+                                      const SizedBox(height: 2),
+                                      Text('${s.items[i].redactions} blacked out · ${formatBytes(s.items[i].sizeBytes)}',
+                                          style: context.text.bodySmall),
                                     ],
                                   ),
                                 ),
-                                item.verified ? StatusPill.safe(context, 'Safe') : StatusPill.warn(context, 'Review'),
+                                const SizedBox(width: 12),
+                                Text(DateFormat('d MMM').format(s.items[i].createdAt), style: context.text.bodySmall),
                               ],
                             ),
                           ),
                         ),
-                    ],
+                      ],
                   ],
                 ),
               ),

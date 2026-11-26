@@ -87,9 +87,9 @@ class _ExportPageState extends State<ExportPage> {
             appBar: AppBar(title: const Text('Export')),
             body: EmptyState(
               icon: Icons.format_color_fill_outlined,
-              title: 'Redactions changed',
-              message: 'Apply your redactions again to generate a fresh, verified output.',
-              action: FilledButton(onPressed: () => applyRedactionsAndContinue(context, next: Routes.export), child: const Text('Apply redactions')),
+              title: 'Marks changed',
+              message: 'Black them out again to make a new copy.',
+              action: FilledButton(onPressed: () => applyRedactionsAndContinue(context, next: Routes.export), child: const Text('Black out')),
             ),
           );
         }
@@ -97,132 +97,83 @@ class _ExportPageState extends State<ExportPage> {
         final format = _format ?? formats.first;
         final residual = [...out.residualText, ...out.residualPixels];
         return Scaffold(
-          appBar: AppBar(title: const Text('Share the redacted copy')),
+          appBar: AppBar(title: const Text('Ready to share')),
           body: ListView(
-            padding: const EdgeInsets.all(AppSpacing.page),
+            padding: const EdgeInsets.fromLTRB(AppSpacing.page, 4, AppSpacing.page, AppSpacing.page),
             children: [
               ContentWidth(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    SurfaceCard(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                            width: 120,
-                            child: out.pages.isNotEmpty
-                                ? PageCanvas(png: out.pages.first.png, pageWidth: out.pages.first.width, pageHeight: out.pages.first.height)
-                                : Container(
-                                    height: 150,
-                                    padding: const EdgeInsets.all(8),
-                                    decoration: BoxDecoration(
-                                      color: context.palette.tint,
-                                      borderRadius: BorderRadius.circular(10),
-                                    ),
-                                    child: Text(out.sanitizedText,
-                                        overflow: TextOverflow.fade,
-                                        style: const TextStyle(fontFamily: 'monospace', fontSize: 8)),
-                                  ),
-                          ),
-                          const SizedBox(width: 16),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text('${s.document!.baseName}_redacted', style: context.text.titleMedium),
-                                const SizedBox(height: 6),
-                                Text('${out.redactionCount} redactions · ${out.style.name}', style: context.text.bodySmall),
-                                const SizedBox(height: 10),
-                                out.verified
-                                    ? StatusPill.safe(context, 'Re-checked')
-                                    : StatusPill.warn(context, 'Needs a look'),
-                                if (out.keptVisible > 0) ...[
-                                  const SizedBox(height: 8),
-                                  Text('${out.keptVisible} detected item${out.keptVisible == 1 ? '' : 's'} kept visible by you',
-                                      style: context.text.bodySmall),
-                                ],
-                              ],
-                            ),
-                          ),
-                        ],
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: context.palette.tint,
+                        borderRadius: BorderRadius.circular(AppRadii.card),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    if (residual.isNotEmpty)
-                      InfoBanner(
-                        icon: Icons.warning_amber_rounded,
-                        title: 'Re-check found ${residual.length} more item${residual.length == 1 ? '' : 's'}',
-                        message: residual.map((r) => '${r.category.label}: ${r.maskedValue}').take(5).join('\n'),
-                        color: AppColors.risk,
-                        background: context.palette.riskBg,
-                        action: FilledButton.tonal(onPressed: () => _fixResidual(s), child: const Text('Black these out too')),
-                      )
-                    else
-                      InfoBanner(
-                        icon: Icons.verified_rounded,
-                        title: 'Re-check passed',
-                        message: out.pixelScanPerformed
-                            ? 'The redacted copy was read again and no new personal details turned up.'
-                            : (out.pixelScanNote ?? 'The redacted text was checked again and nothing new turned up.'),
-                        color: AppColors.safe,
-                        background: context.palette.safeBg,
-                      ),
-                    const SectionHeader('Format'),
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: [
-                        for (final f in formats)
-                          ChoiceChip(
-                            label: Text(f.label),
-                            selected: f == format,
-                            onSelected: (_) => setState(() => _format = f),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 6),
-                    Text(format.description, style: context.text.bodySmall),
-                    const SectionHeader('Removed from this copy'),
-                    SurfaceCard(
-                      child: Column(
-                        children: [
-                          for (final c in [
-                            'Marked areas, written into the pixels',
-                            'Photo location, camera and other metadata',
-                            if (s.document!.kind.label == 'PDF') 'The PDF\u2019s hidden text, links and attachments',
-                          ])
-                            Padding(
-                              padding: const EdgeInsets.symmetric(vertical: 4),
-                              child: Row(
-                                children: [
-                                  const Icon(Icons.check_circle_rounded, color: AppColors.safe, size: 20),
-                                  const SizedBox(width: 10),
-                                  Expanded(child: Text(c, style: context.text.bodyMedium)),
-                                ],
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxHeight: 380),
+                        child: out.pages.isNotEmpty
+                            ? Center(
+                                child: PageCanvas(
+                                    png: out.pages.first.png,
+                                    pageWidth: out.pages.first.width,
+                                    pageHeight: out.pages.first.height),
+                              )
+                            : SingleChildScrollView(
+                                child: Text(out.sanitizedText,
+                                    style: const TextStyle(fontFamily: 'monospace', fontSize: 12, height: 1.45)),
                               ),
-                            ),
-                        ],
                       ),
                     ),
+                    const SizedBox(height: 14),
+                    if (residual.isNotEmpty) ...[
+                      Text(
+                        'Still visible: ${residual.map((r) => r.category.label).toSet().take(3).join(', ')}',
+                        style: context.text.titleSmall?.copyWith(color: AppColors.risk),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton(onPressed: () => _fixResidual(s), child: const Text('Black these out too')),
+                    ] else
+                      Row(
+                        children: [
+                          const Icon(Icons.check, size: 20, color: AppColors.safe),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              '${out.redactionCount} blacked out. Re-checked, metadata removed.',
+                              style: context.text.bodyMedium,
+                            ),
+                          ),
+                        ],
+                      ),
+                    if (formats.length > 1) ...[
+                      const SizedBox(height: 16),
+                      TextTabs<ExportFormat>(
+                        items: [for (final f in formats) (f, f.label)],
+                        selected: format,
+                        onSelected: (f) => setState(() => _format = f),
+                      ),
+                    ],
                     const SizedBox(height: 20),
                     GradientButton(
                       label: 'Share',
-                      icon: Icons.ios_share_rounded,
+                      height: 54,
                       busy: _busy,
                       onPressed: () => _run(s, share: true),
                     ),
                     const SizedBox(height: 10),
-                    OutlinedButton.icon(
+                    OutlinedButton(
                       onPressed: _busy ? null : () => _run(s, share: false),
-                      icon: const Icon(Icons.download_rounded),
-                      label: Text(kIsWeb ? 'Download' : 'Save to device'),
+                      child: Text(kIsWeb ? 'Download' : 'Save'),
                     ),
-                    const SizedBox(height: 10),
-                    TextButton.icon(
-                      onPressed: () => context.push(Routes.summary),
-                      icon: const Icon(Icons.notes_outlined),
-                      label: const Text('Summarize the redacted copy'),
+                    const SizedBox(height: 4),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: TextButton(
+                        onPressed: () => context.push(Routes.summary),
+                        child: const Text('Summarize'),
+                      ),
                     ),
                   ],
                 ),

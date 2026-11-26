@@ -16,23 +16,20 @@ class _Slide {
 const _slides = [
   _Slide(
     Icons.visibility_off_outlined,
-    'Hide personal details before you share',
-    'Black out Aadhaar numbers, addresses, card numbers and API keys in screenshots, PDFs and text.',
-    ['No sign-in', 'Works without internet', 'Reads Aadhaar, PAN, UPI, passports and API keys'],
+    'Hide what you don\u2019t want to share.',
+    'Black out ID numbers, addresses and keys in screenshots, PDFs and text.',
+    [],
   ),
   _Slide(
     Icons.smartphone_outlined,
-    'Your file stays on this phone',
-    'Text recognition, detection and redaction all run here.',
-    [
-      'Black boxes are written into the pixels, so they can’t be peeled off',
-      'Exports drop photo location data and a PDF’s hidden text',
-    ],
+    'It stays on your phone.',
+    'Reading, finding and blacking out all happen here. No sign-in.',
+    [],
   ),
   _Slide(
     Icons.cloud_off_outlined,
-    'Cloud AI only when you say so',
-    'Summaries run on the phone when it has a model. For a cloud summary you see the exact redacted text first, and the app shows which AI wrote each result.',
+    'Cloud AI only if you say yes.',
+    'You see the exact text before anything is sent.',
     [],
   ),
 ];
@@ -102,7 +99,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
                       SizedBox(
                         width: 160,
                         child: GradientButton(
-                          label: _index == _slides.length - 1 ? 'Check my phone' : 'Next',
+                          label: _index == _slides.length - 1 ? 'Start' : 'Next',
                           onPressed: _next,
                         ),
                       ),
@@ -125,13 +122,13 @@ class _SlideView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(20, 48, 20, 16),
+      padding: const EdgeInsets.fromLTRB(20, 72, 20, 16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(slide.icon, size: 40, color: AppColors.primary),
+          Icon(slide.icon, size: 32, color: context.palette.title),
           const SizedBox(height: 24),
-          Text(slide.title, style: context.text.headlineMedium),
+          Text(slide.title, style: context.text.headlineLarge),
           const SizedBox(height: 12),
           Text(slide.body, style: context.text.bodyLarge?.copyWith(color: context.palette.muted)),
           if (slide.points.isNotEmpty) const SizedBox(height: 24),

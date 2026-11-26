@@ -34,7 +34,7 @@ class _CompatibilityPageState extends State<CompatibilityPage> {
     final platform = context.services.platform;
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Device compatibility'),
+        title: const Text(''),
         automaticallyImplyLeading: !widget.fromOnboarding,
       ),
       body: BlocBuilder<AiGateway, AiStatus>(
@@ -44,70 +44,37 @@ class _CompatibilityPageState extends State<CompatibilityPage> {
             children: [
               Text('What this ${platform.platformName == 'Web' ? 'browser' : 'phone'} can do',
                   style: context.text.headlineSmall),
-              const SizedBox(height: 6),
-              Text(
-                'Anything it can\u2019t do falls back to on-phone rules. It never switches to the cloud on its own.',
-                style: context.text.bodyMedium?.copyWith(color: context.palette.muted),
-              ),
-              const SizedBox(height: 20),
-              _CheckRow(
-                icon: Icons.rule_rounded,
-                title: 'Pattern & checksum detection',
-                subtitle: 'Aadhaar (Verhoeff), cards (Luhn), PAN, IFSC, UPI, secrets and more',
-                ok: true,
-                status: 'Ready',
-              ),
-              _CheckRow(
-                icon: Icons.document_scanner_outlined,
-                title: 'Local text recognition (OCR)',
-                subtitle: s.checked ? s.ocrLabel : 'Checking…',
-                ok: s.ocrAvailable,
-                status: !s.checked ? '…' : (s.ocrAvailable ? 'Available' : 'Unavailable'),
-                note: s.ocrAvailable ? null : 'Image text can still be redacted manually.',
-              ),
-              _CheckRow(
-                icon: Icons.memory_rounded,
-                title: 'On-device AI model',
-                subtitle: s.onDevice.available
-                    ? s.onDevice.provider?.label ?? 'Available'
-                    : (s.onDevice.reason ?? 'Checking…'),
-                ok: s.onDevice.available,
-                status: !s.checked ? '…' : (s.onDevice.available ? 'Available' : 'Not available'),
-                note: s.onDevice.available
-                    ? 'Used for contextual detection and summaries.'
-                    : 'Deterministic local mode will be used instead.',
-              ),
-              if (s.onDevice.status == 'downloadable' || s.onDevice.status == 'downloading')
-                ModelDownloadCard(status: s.onDevice.status!),
-              _CheckRow(
-                icon: Icons.cloud_outlined,
-                title: 'Cloud AI (Firebase AI Logic)',
-                subtitle: s.cloudReady
-                    ? '${s.cloudModel}${s.appCheckActive ? ' · App Check on' : ''}'
-                    : (s.cloudConfigured ? (s.cloudError ?? 'Initialising…') : 'Not configured in this build'),
-                ok: s.cloudReady,
-                status: s.cloudReady ? 'On consent' : 'Off',
-                note: 'Only ever receives sanitized text you approve.',
-              ),
-              _CheckRow(
-                icon: s.online ? Icons.wifi_rounded : Icons.wifi_off_rounded,
-                title: 'Network',
-                subtitle: s.online ? 'Online' : 'Offline: local features keep working',
-                ok: true,
-                status: s.online ? 'Online' : 'Offline',
-              ),
               const SizedBox(height: 16),
-              InfoBanner(
-                icon: Icons.lock_outline_rounded,
-                title: 'No sign-in needed',
-                message: 'History stores file names and counts, and you can turn it off.',
-                color: AppColors.safe,
-                background: context.palette.safeBg,
+              const _CheckRow(title: 'Find ID numbers and keys', status: 'Ready', ok: true),
+              _CheckRow(
+                title: 'Read text in images',
+                status: !s.checked ? '…' : (s.ocrAvailable ? 'Ready' : 'No, mark by hand'),
+                detail: s.checked && s.ocrAvailable ? s.ocrLabel : null,
+                ok: s.ocrAvailable,
               ),
+              _CheckRow(
+                title: 'Phone AI',
+                status: !s.checked
+                    ? '…'
+                    : s.onDevice.available
+                        ? (s.onDevice.provider?.label ?? 'Ready')
+                        : 'Not available',
+                ok: s.onDevice.available,
+              ),
+              if (s.onDevice.status == 'downloadable' || s.onDevice.status == 'downloading') ...[
+                const SizedBox(height: 8),
+                ModelDownloadCard(status: s.onDevice.status!),
+              ],
+              _CheckRow(
+                title: 'Cloud AI',
+                status: s.cloudReady ? 'Asks each time' : 'Off',
+                ok: s.cloudReady,
+              ),
+              _CheckRow(title: 'Internet', status: s.online ? 'Online' : 'Offline, still works', ok: true),
+              const Divider(),
               const SizedBox(height: 24),
               GradientButton(
                 label: widget.fromOnboarding ? 'Get started' : 'Done',
-                trailingIcon: Icons.arrow_forward_rounded,
                 onPressed: widget.fromOnboarding ? _continue : () => context.pop(),
               ),
             ],
@@ -146,72 +113,56 @@ class _ModelDownloadCardState extends State<ModelDownloadCard> {
       padding: const EdgeInsets.only(bottom: 10),
       child: InfoBanner(
         icon: Icons.download_for_offline_outlined,
-        title: downloading ? 'Downloading the on-device model…' : 'On-device model available to download',
-        message: downloading
-            ? 'The system downloads the model in the background. This can take several minutes; keep the app open on Wi-Fi.'
-            : 'Your device supports an on-device AI model. Download it once to enable private contextual detection, summaries and Q&A. No document data is sent.',
+        title: downloading ? 'Downloading phone AI…' : 'Phone AI can be downloaded',
+        message: downloading ? 'Keep the app open on Wi-Fi.' : 'Finds more and writes summaries, offline.',
         action: downloading
             ? const LinearProgressIndicator()
-            : FilledButton.icon(
-                onPressed: _download,
-                icon: const Icon(Icons.download_rounded),
-                label: const Text('Download model'),
-              ),
+            : FilledButton(onPressed: _download, child: const Text('Download')),
       ),
     );
   }
 }
 
 class _CheckRow extends StatelessWidget {
-  const _CheckRow({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.ok,
-    required this.status,
-    this.note,
-  });
+  const _CheckRow({required this.title, required this.status, required this.ok, this.detail});
 
-  final IconData icon;
   final String title;
-  final String subtitle;
-  final bool ok;
   final String status;
-  final String? note;
+  final bool ok;
+  final String? detail;
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: SurfaceCard(
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            IconWell(
-              icon: icon,
-              color: ok ? AppColors.safe : AppColors.warning,
-              background: ok ? context.palette.safeBg : context.palette.warningBg,
-            ),
-            const SizedBox(width: 14),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(title, style: context.text.titleSmall),
-                  const SizedBox(height: 2),
-                  Text(subtitle, style: context.text.bodySmall),
-                  if (note != null) ...[
-                    const SizedBox(height: 4),
-                    Text(note!, style: context.text.bodySmall?.copyWith(fontStyle: FontStyle.italic)),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Divider(),
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 13),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(title, style: context.text.bodyMedium),
+                    if (detail != null) Text(detail!, style: context.text.bodySmall),
                   ],
-                ],
+                ),
               ),
-            ),
-            const SizedBox(width: 8),
-            ok ? StatusPill.safe(context, status, icon: Icons.check_circle_outline) : StatusPill.warn(context, status),
-          ],
+              const SizedBox(width: 12),
+              Text(
+                status,
+                style: context.text.bodyMedium?.copyWith(
+                  color: ok ? context.palette.title : context.palette.muted,
+                  fontWeight: ok ? FontWeight.w600 : FontWeight.w400,
+                ),
+              ),
+            ],
+          ),
         ),
-      ),
+      ],
     );
   }
 }

@@ -4,53 +4,30 @@ Run: python3 tool/generate_icons.py   (needs Pillow)
 """
 import json
 import os
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw
 
 S = 1024
 
 
-def gradient(size, c1=(124, 77, 255), c2=(91, 47, 176)):
-    img = Image.new("RGB", (size, size))
-    px = img.load()
-    for y in range(size):
-        for x in range(size):
-            t = (x + y) / (2 * size)
-            px[x, y] = tuple(int(c1[i] + (c2[i] - c1[i]) * t) for i in range(3))
-    return img
-
-
-def shield(draw, cx, cy, w, h, fill):
-    top = cy - h / 2
-    pts = [
-        (cx, top),
-        (cx + w / 2, top + h * 0.16),
-        (cx + w / 2, top + h * 0.48),
-    ]
-    # curved bottom via polygon approximation
-    steps = 24
-    for i in range(steps + 1):
-        t = i / steps
-        x = cx + w / 2 * (1 - t)
-        y = top + h * (0.48 + 0.52 * (t ** 0.8))
-        pts.append((x, y))
-    for i in range(steps + 1):
-        t = i / steps
-        x = cx - w / 2 * t
-        y = top + h * (1.0 - 0.52 * (t ** 1.25))
-        pts.append((x, y))
-    pts += [(cx - w / 2, top + h * 0.48), (cx - w / 2, top + h * 0.16)]
-    draw.polygon(pts, fill=fill)
+INK = (21, 21, 19)
+PAPER = (246, 245, 241)
+MARKER = (255, 216, 77)
 
 
 def master(full_bleed=True):
-    base = Image.new("RGB", (S, S), (103, 58, 183))  # flat brand purple, no gradient
+    """Ink page with three lines: text, a highlighted line, short text."""
+    base = Image.new("RGB", (S, S), INK)
     d = ImageDraw.Draw(base)
-    shield(d, S / 2, S / 2 + 10, S * 0.50, S * 0.58, (255, 255, 255))
-    shield(d, S / 2, S / 2 + 10, S * 0.38, S * 0.45, (103, 58, 183))
+    x = S * 0.22
+    h = S * 0.12
+    r = int(h * 0.2)
+    for top, width, color in ((0.25, 0.56, PAPER), (0.44, 0.56, MARKER), (0.63, 0.36, PAPER)):
+        y = S * top
+        d.rounded_rectangle([x, y, x + S * width, y + h], radius=r, fill=color)
     if full_bleed:
         return base
     mask = Image.new("L", (S, S), 0)
-    ImageDraw.Draw(mask).rounded_rectangle([0, 0, S - 1, S - 1], radius=int(S * 0.23), fill=255)
+    ImageDraw.Draw(mask).rounded_rectangle([0, 0, S - 1, S - 1], radius=int(S * 0.22), fill=255)
     out = Image.new("RGBA", (S, S), (0, 0, 0, 0))
     out.paste(base, (0, 0), mask)
     return out

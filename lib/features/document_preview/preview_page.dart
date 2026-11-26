@@ -23,42 +23,14 @@ class PreviewPage extends StatelessWidget {
         final doc = s.document;
         if (doc == null) return const MissingDocumentPage();
         return Scaffold(
-          appBar: AppBar(title: const Text('Document preview')),
+          appBar: AppBar(title: Text(doc.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
           body: SafeArea(
             child: ContentWidth(
               child: Column(
                 children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(AppSpacing.page, 8, AppSpacing.page, 12),
-                    child: SurfaceCard(
-                      child: Row(
-                        children: [
-                          IconWell(
-                            icon: switch (doc.kind) {
-                              DocumentKind.pdf => Icons.picture_as_pdf_rounded,
-                              DocumentKind.image => Icons.image_rounded,
-                              DocumentKind.text => Icons.notes_rounded,
-                            },
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(doc.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
-                                Text('${doc.kind.label} · ${formatBytes(doc.sizeBytes)} · ${doc.source.label}',
-                                    style: context.text.bodySmall),
-                              ],
-                            ),
-                          ),
-                          StatusPill.safe(context, 'Local', icon: Icons.smartphone_rounded),
-                        ],
-                      ),
-                    ),
-                  ),
                   Expanded(
                     child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.page),
+                      padding: const EdgeInsets.fromLTRB(AppSpacing.page, 4, AppSpacing.page, 0),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(AppRadii.card),
                         child: ColoredBox(
@@ -86,30 +58,14 @@ class PreviewPage extends StatelessWidget {
                   ),
                   Padding(
                     padding: const EdgeInsets.all(AppSpacing.page),
-                    child: Column(
-                      children: [
-                        Row(
-                          children: [
-                            Icon(Icons.lock_outline_rounded, size: 16, color: context.palette.muted),
-                            const SizedBox(width: 6),
-                            Expanded(
-                              child: Text(
-                                'Your original stays in memory on this device and is never modified or uploaded.',
-                                style: context.text.bodySmall,
-                              ),
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 12),
-                        GradientButton(
-                          label: 'Analyze on this device',
-                          icon: Icons.manage_search_rounded,
-                          onPressed: () {
-                            context.read<ScanSessionCubit>().analyze();
-                            context.pushReplacement(Routes.analyze);
-                          },
-                        ),
-                      ],
+                    child: GradientButton(
+                      label: 'Check this file',
+                      expand: true,
+                      height: 54,
+                      onPressed: () {
+                        context.read<ScanSessionCubit>().analyze();
+                        context.pushReplacement(Routes.analyze);
+                      },
                     ),
                   ),
                 ],
@@ -133,9 +89,9 @@ class MissingDocumentPage extends StatelessWidget {
       appBar: AppBar(),
       body: EmptyState(
         icon: Icons.description_outlined,
-        title: 'No document open',
-        message: 'Documents are kept in memory only and are cleared when the app restarts.',
-        action: FilledButton(onPressed: () => context.go(Routes.home), child: const Text('Go to Home')),
+        title: 'No file open',
+        message: 'Files are not kept after the app closes.',
+        action: FilledButton(onPressed: () => context.go(Routes.home), child: const Text('Home')),
       ),
     );
   }

@@ -43,8 +43,8 @@ class _ExportSuccessPageState extends State<ExportSuccessPage> {
     if (!mounted) return;
     setState(() => _savedToLibrary = true);
     showSnack(context, services.library.state.persistent
-        ? 'Saved to your Library (redacted copy only).'
-        : 'Added to Library for this browser session.');
+        ? 'Saved to Library.'
+        : 'Saved to Library until you close this tab.');
   }
 
   void _finish() {
@@ -78,81 +78,40 @@ class _ExportSuccessPageState extends State<ExportSuccessPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 8),
-                const Icon(Icons.check_circle_outline, color: AppColors.safe, size: 32),
-                const SizedBox(height: 12),
-                Text('Ready to share', style: context.text.headlineSmall),
-                const SizedBox(height: 6),
-                Text('${r.redactions} item${r.redactions == 1 ? '' : 's'} blacked out.',
-                    style: context.text.bodyMedium?.copyWith(color: context.palette.muted)),
-                const SizedBox(height: 20),
-                SurfaceCard(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      for (final f in r.files)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Row(
-                            children: [
-                              IconWell(icon: f.mimeType == 'application/pdf'
-                                  ? Icons.picture_as_pdf_rounded
-                                  : f.mimeType.startsWith('image/')
-                                      ? Icons.image_rounded
-                                      : Icons.notes_rounded),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(f.fileName, style: context.text.titleSmall),
-                                    Text(formatBytes(f.bytes.length), style: context.text.bodySmall),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      const Divider(height: 20),
-                      for (final c in r.checks)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 3),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const Icon(Icons.check_rounded, color: AppColors.safe, size: 18),
-                              const SizedBox(width: 8),
-                              Expanded(child: Text(c, style: context.text.bodySmall?.copyWith(color: context.palette.title))),
-                            ],
-                          ),
-                        ),
-                    ],
+                const Align(alignment: Alignment.centerLeft, child: Icon(Icons.check, color: AppColors.safe, size: 32)),
+                const SizedBox(height: 10),
+                Text('Done', style: context.text.headlineLarge),
+                const SizedBox(height: 4),
+                Text('${r.redactions} blacked out.', style: context.text.bodyMedium?.copyWith(color: context.palette.muted)),
+                const SizedBox(height: 18),
+                for (final f in r.files) ...[
+                  const Divider(),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(
+                      children: [
+                        Expanded(child: Text(f.fileName, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleSmall)),
+                        const SizedBox(width: 12),
+                        Text(formatBytes(f.bytes.length), style: context.text.bodySmall),
+                      ],
+                    ),
                   ),
-                ),
-                const SizedBox(height: 20),
-                GradientButton(
-                  label: 'Share again',
-                  icon: Icons.ios_share_rounded,
-                  onPressed: () => ExportService.share(r),
-                ),
+                ],
+                const Divider(),
+                const SizedBox(height: 22),
+                GradientButton(label: 'Share again', onPressed: () => ExportService.share(r)),
                 const SizedBox(height: 10),
-                OutlinedButton.icon(
+                OutlinedButton(
                   onPressed: () => ExportService.save(r),
-                  icon: const Icon(Icons.download_rounded),
-                  label: Text(kIsWeb ? 'Download' : 'Save to device'),
+                  child: Text(kIsWeb ? 'Download' : 'Save'),
                 ),
                 const SizedBox(height: 10),
-                OutlinedButton.icon(
+                OutlinedButton(
                   onPressed: _savedToLibrary ? null : () => _saveToLibrary(r),
-                  icon: Icon(_savedToLibrary ? Icons.check_rounded : Icons.folder_open_rounded),
-                  label: Text(_savedToLibrary ? 'Saved to Library' : 'Keep redacted copy in Library'),
+                  child: Text(_savedToLibrary ? 'In your Library' : 'Keep in Library'),
                 ),
-                const SizedBox(height: 20),
-                TextButton(onPressed: _finish, child: const Text('Done, clear the original')),
-                Text(
-                  'Files already shared outside ShareLess are not affected by deletion here.',
-                  textAlign: TextAlign.center,
-                  style: context.text.bodySmall,
-                ),
+                const SizedBox(height: 12),
+                TextButton(onPressed: _finish, child: const Text('Finish and clear')),
               ],
             ),
           ),

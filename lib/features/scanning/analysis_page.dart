@@ -61,17 +61,16 @@ class _AnalysisPageState extends State<AnalysisPage> {
                             ? 'Something went wrong'
                             : cancelled
                                 ? 'Stopped'
-                                : 'Checking ${s.document!.name}',
-                        style: context.text.titleLarge,
+                                : 'Checking the file',
+                        style: context.text.headlineSmall,
                       ),
-                      const SizedBox(height: 12),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(4),
-                        child: LinearProgressIndicator(
-                          value: failed || cancelled ? 0 : (s.progress <= 0 ? null : s.progress),
-                          minHeight: 6,
-                          backgroundColor: context.palette.tint,
-                        ),
+                      const SizedBox(height: 4),
+                      Text(s.document!.name,
+                          maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodySmall),
+                      const SizedBox(height: 20),
+                      LinearProgressIndicator(
+                        value: failed || cancelled ? 0 : (s.progress <= 0 ? null : s.progress),
+                        minHeight: 3,
                       ),
                       const SizedBox(height: 20),
                       for (final step in s.steps) _StepRow(step: step),
@@ -84,27 +83,21 @@ class _AnalysisPageState extends State<AnalysisPage> {
                           background: context.palette.riskBg,
                         ),
                       ],
-                      const SizedBox(height: 20),
-                      Row(
-                        children: [
-                          Icon(Icons.smartphone_outlined, size: 18, color: context.palette.muted),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text('Running on this phone. The file is not uploaded.', style: context.text.bodySmall),
-                          ),
-                        ],
-                      ),
+                      const SizedBox(height: 24),
+                      Text('This runs on your phone. The file is not uploaded.', style: context.text.bodySmall),
                       const SizedBox(height: 20),
                       if (failed || cancelled)
-                        GradientButton(label: 'Try again', icon: Icons.refresh_rounded, onPressed: cubit.analyze)
+                        GradientButton(label: 'Try again', onPressed: cubit.analyze)
                       else
-                        OutlinedButton.icon(
-                          onPressed: () {
-                            cubit.cancel();
-                            context.pop();
-                          },
-                          icon: const Icon(Icons.close_rounded),
-                          label: const Text('Stop'),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            onPressed: () {
+                              cubit.cancel();
+                              context.pop();
+                            },
+                            child: const Text('Stop'),
+                          ),
                         ),
                     ],
                   ),
@@ -125,21 +118,21 @@ class _StepRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final (Widget icon, Color color) = switch (step.status) {
-      StepStatus.done => (const Icon(Icons.check_circle_rounded, color: AppColors.primary), AppColors.primary),
+      StepStatus.done => (Icon(Icons.check, size: 20, color: context.palette.title), context.palette.muted),
       StepStatus.running => (
-          const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2.4)),
-          context.palette.title,
+          const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(strokeWidth: 2)),
+          context.palette.muted,
         ),
-      StepStatus.skipped => (const Icon(Icons.remove_circle_outline_rounded, color: AppColors.warning), AppColors.warning),
-      StepStatus.failed => (const Icon(Icons.cancel_rounded, color: AppColors.risk), AppColors.risk),
-      StepStatus.pending => (Icon(Icons.circle_outlined, color: context.palette.border), context.palette.muted),
+      StepStatus.skipped => (Icon(Icons.remove, size: 20, color: context.palette.muted), AppColors.warning),
+      StepStatus.failed => (const Icon(Icons.close, size: 20, color: AppColors.risk), AppColors.risk),
+      StepStatus.pending => (const SizedBox.shrink(), context.palette.muted),
     };
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 7),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SizedBox(width: 26, child: Center(child: icon)),
+          SizedBox(width: 24, height: 22, child: Center(child: icon)),
           const SizedBox(width: 12),
           Expanded(
             child: Column(

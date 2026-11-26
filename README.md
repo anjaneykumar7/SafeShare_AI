@@ -6,9 +6,9 @@ ShareLess is a privacy-first Flutter app for **Android, iOS and the web**. It de
 
 Built for the Firebase Hybrid AI Hackathon 2026. See [`docs/PRD.md`](docs/PRD.md) for the product requirements.
 
-| Home | Results | Redaction editor | Export | AI summary | Privacy |
+| Home | Results | Redaction editor | Export | History | Privacy |
 |---|---|---|---|---|---|
-| ![](docs/screenshots/03_home.png) | ![](docs/screenshots/05_results.png) | ![](docs/screenshots/06_redaction_editor.png) | ![](docs/screenshots/07_export.png) | ![](docs/screenshots/08_ai_summary.png) | ![](docs/screenshots/09_privacy.png) |
+| ![](docs/screenshots/03_home.png) | ![](docs/screenshots/05_results.png) | ![](docs/screenshots/06_redaction_editor.png) | ![](docs/screenshots/07_export.png) | ![](docs/screenshots/08_history.png) | ![](docs/screenshots/09_privacy.png) |
 
 ## What works today
 
@@ -38,7 +38,7 @@ Built for the Firebase Hybrid AI Hackathon 2026. See [`docs/PRD.md`](docs/PRD.md
 
 ## Verified in this repository
 
-- **107 automated tests.** The `detection_engine` package (71) covers patterns, checksums, scoring, token mapping, sanitizer, AI output validation and a seeded recall fixture (100%). `privacy_guard` (13) covers digest-bound consent, tampering, expiry and the AI routing table. `document_engine` (7) checks EXIF stripping, pixel burning, and that the rebuilt PDF has no text layer or metadata. The app tests (16) cover the full session pipeline, on-device AI validation (with a fake Gemini Nano), photo/QR region redaction, the cloud-refusal paths, the history hash chain, and widget smoke tests.
+- **114 automated tests.** The `detection_engine` package (76) covers patterns, checksums, scoring, token mapping, sanitizer, AI output validation and a seeded recall fixture (100%). `privacy_guard` (13) covers digest-bound consent, tampering, expiry and the AI routing table. `document_engine` (9) checks EXIF stripping, pixel burning, when small print is enlarged for OCR, and that the rebuilt PDF has no text layer or metadata. The app tests (16) cover the full session pipeline, on-device AI validation (with a fake Gemini Nano), photo/QR region redaction, the cloud-refusal paths, the history hash chain, and widget smoke tests.
 - **The web build was exercised end-to-end in headless Chromium.** The run covered invoice image OCR → 9 findings → redaction → residual scan passed → JPEG export, then the PDF statement (2 pages, 11 findings) → rebuilt PDF, then the developer log → sanitized TXT. Downloaded files were inspected:
   - the PDF has 0 text objects, no `/Font`, `/Info` or `/Producer`, and no original values;
   - the JPEG has no EXIF;

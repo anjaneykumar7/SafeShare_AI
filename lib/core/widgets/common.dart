@@ -4,27 +4,50 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../ai/ai_models.dart';
 
-/// Flat logo: a solid rounded square with a shield.
+/// Logo mark: a page with one line blacked out and one highlighted.
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 44});
   final double size;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        color: AppColors.primary,
-        borderRadius: BorderRadius.circular(size * 0.24),
+    return CustomPaint(
+      size: Size.square(size),
+      painter: _LogoPainter(
+        page: context.colors.primary,
+        line: context.colors.onPrimary,
+        marker: AppColors.marker,
       ),
-      child: Icon(Icons.shield_outlined, color: Colors.white, size: size * 0.58),
     );
   }
 }
 
+class _LogoPainter extends CustomPainter {
+  _LogoPainter({required this.page, required this.line, required this.marker});
+  final Color page;
+  final Color line;
+  final Color marker;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final s = size.width;
+    final r = RRect.fromRectAndRadius(Offset.zero & size, Radius.circular(s * 0.22));
+    canvas.drawRRect(r, Paint()..color = page);
+    final x = s * 0.22;
+    final h = s * 0.12;
+    RRect bar(double top, double width) =>
+        RRect.fromRectAndRadius(Rect.fromLTWH(x, top, width, h), Radius.circular(h * 0.2));
+    canvas.drawRRect(bar(s * 0.25, s * 0.56), Paint()..color = line);
+    canvas.drawRRect(bar(s * 0.44, s * 0.56), Paint()..color = marker);
+    canvas.drawRRect(bar(s * 0.63, s * 0.36), Paint()..color = line);
+  }
+
+  @override
+  bool shouldRepaint(_LogoPainter old) => old.page != page || old.line != line || old.marker != marker;
+}
+
 class BrandTitle extends StatelessWidget {
-  const BrandTitle({super.key, this.logoSize = 28, this.fontSize = 19});
+  const BrandTitle({super.key, this.logoSize = 26, this.fontSize = 19});
   final double logoSize;
   final double fontSize;
 
@@ -34,10 +57,76 @@ class BrandTitle extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         AppLogo(size: logoSize),
-        const SizedBox(width: 8),
+        const SizedBox(width: 10),
         Text('ShareLess',
-            style: context.text.titleLarge?.copyWith(fontSize: fontSize, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
+            style: context.text.titleLarge?.copyWith(fontSize: fontSize, fontWeight: FontWeight.w700, letterSpacing: -0.5)),
       ],
+    );
+  }
+}
+
+/// Text on a highlighter stroke, the way the app marks what it found.
+class MarkerText extends StatelessWidget {
+  const MarkerText(this.text, {super.key, this.style});
+  final String text;
+  final TextStyle? style;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      decoration: BoxDecoration(color: context.palette.marker, borderRadius: BorderRadius.circular(2)),
+      child: Text(text, style: (style ?? context.text.titleSmall)?.copyWith(color: AppColors.ink)),
+    );
+  }
+}
+
+/// A row of text tabs with an underline under the selected one.
+class TextTabs<T> extends StatelessWidget {
+  const TextTabs({super.key, required this.items, required this.selected, required this.onSelected});
+  final List<(T, String)> items;
+  final T selected;
+  final ValueChanged<T> onSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(border: Border(bottom: BorderSide(color: context.palette.border))),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            for (final (value, label) in items)
+              Semantics(
+                button: true,
+                selected: value == selected,
+                child: InkWell(
+                  onTap: () => onSelected(value),
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 20),
+                    padding: const EdgeInsets.symmetric(vertical: 11),
+                    decoration: BoxDecoration(
+                      border: Border(
+                        bottom: BorderSide(
+                          color: value == selected ? context.colors.primary : Colors.transparent,
+                          width: 2,
+                        ),
+                      ),
+                    ),
+                    child: Text(
+                      label,
+                      style: context.text.labelLarge?.copyWith(
+                        fontSize: 14,
+                        color: value == selected ? context.colors.primary : context.palette.muted,
+                        fontWeight: value == selected ? FontWeight.w700 : FontWeight.w500,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -107,12 +196,8 @@ class StatusPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-      decoration: BoxDecoration(
-        color: background ?? color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(AppRadii.chip),
-      ),
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 2),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -122,7 +207,7 @@ class StatusPill extends StatelessWidget {
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
-              style: context.text.labelSmall?.copyWith(color: context.palette.title, fontWeight: FontWeight.w500),
+              style: context.text.labelMedium?.copyWith(color: context.palette.title, fontWeight: FontWeight.w500),
             ),
           ),
         ],
@@ -136,7 +221,7 @@ Color riskColor(RiskLevel level) => switch (level) {
       RiskLevel.low => AppColors.safe,
       RiskLevel.moderate => AppColors.warning,
       RiskLevel.high => AppColors.risk,
-      RiskLevel.critical => const Color(0xFFB91C1C),
+      RiskLevel.critical => AppColors.risk,
     };
 
 class RiskBadge extends StatelessWidget {
@@ -151,7 +236,7 @@ class RiskBadge extends StatelessWidget {
       RiskLevel.moderate => context.palette.warningBg,
       _ => context.palette.riskBg,
     };
-    return StatusPill(label: level.label, color: color, background: bg, icon: Icons.bar_chart_rounded);
+    return StatusPill(label: level.label, color: color, background: bg);
   }
 }
 
@@ -165,6 +250,7 @@ class GradientButton extends StatelessWidget {
     this.onPressed,
     this.busy = false,
     this.height = 50,
+    this.expand = false,
   });
 
   final String label;
@@ -174,11 +260,15 @@ class GradientButton extends StatelessWidget {
   final bool busy;
   final double height;
 
+  /// Fill the available width even inside a non-stretching parent.
+  final bool expand;
+
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !busy;
     return SizedBox(
       height: height,
+      width: expand ? double.infinity : null,
       child: FilledButton(
         onPressed: enabled ? onPressed : (busy ? () {} : null),
         style: FilledButton.styleFrom(
@@ -210,7 +300,7 @@ class GradientButton extends StatelessWidget {
   }
 }
 
-/// Tinted rounded square holding an icon.
+/// A fixed-size slot holding an icon (kept plain on purpose).
 class IconWell extends StatelessWidget {
   const IconWell({super.key, required this.icon, this.color, this.background, this.size = 44});
   final IconData icon;
@@ -220,14 +310,10 @@ class IconWell extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return SizedBox(
       width: size,
       height: size,
-      decoration: BoxDecoration(
-        color: background ?? context.palette.tint,
-        borderRadius: BorderRadius.circular(size * 0.25),
-      ),
-      child: Icon(icon, color: color ?? context.palette.title, size: size * 0.5),
+      child: Icon(icon, color: color ?? context.palette.title, size: size * 0.55),
     );
   }
 }
@@ -244,7 +330,7 @@ class SectionHeader extends StatelessWidget {
       padding: padding,
       child: Row(
         children: [
-          Expanded(child: Text(title, style: context.text.titleSmall?.copyWith(fontSize: 15, fontWeight: FontWeight.w600))),
+          Expanded(child: Text(title, style: context.text.titleSmall?.copyWith(fontSize: 15, fontWeight: FontWeight.w700))),
           ?trailing,
         ],
       ),
@@ -274,8 +360,8 @@ class EmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            IconWell(icon: icon, size: 72),
-            const SizedBox(height: 18),
+            Icon(icon, size: 36, color: context.palette.muted),
+            const SizedBox(height: 14),
             Text(title, textAlign: TextAlign.center, style: context.text.titleMedium?.copyWith(fontSize: 18)),
             const SizedBox(height: 8),
             Text(message, textAlign: TextAlign.center, style: context.text.bodyMedium?.copyWith(color: context.palette.muted)),
@@ -394,10 +480,10 @@ IconData categoryIcon(SensitiveCategory c) => switch (c) {
     };
 
 Color severityColor(Severity s) => switch (s) {
-      Severity.low => AppColors.info,
+      Severity.low => AppColors.lightMuted,
       Severity.medium => AppColors.warning,
       Severity.high => AppColors.risk,
-      Severity.critical => const Color(0xFF991B1B),
+      Severity.critical => AppColors.risk,
     };
 
 String formatBytes(int bytes) {

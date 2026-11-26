@@ -6,7 +6,7 @@
   <meta content="IE=Edge" http-equiv="X-UA-Compatible">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="ShareLess detects, permanently redacts and safely shares sensitive information in screenshots, PDFs and text. Processing stays on your device.">
-  <meta name="theme-color" content="#673AB7">
+  <meta name="theme-color" content="#F6F5F1">
   <!-- Only same-origin resources plus the optional OCR CDN and Firebase endpoints. -->
   <meta name="referrer" content="no-referrer">
 
@@ -18,18 +18,20 @@
   <title>ShareLess</title>
   <link rel="manifest" href="manifest.json">
   <style>
-    html, body { margin: 0; height: 100%; background: #F7F7F8; }
+    html, body { margin: 0; height: 100%; background: #F6F5F1; }
     #splash { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center;
       justify-content: center; gap: 12px; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: #F7F7F8; color: #18171C; transition: opacity .3s; }
-    #splash .logo { width: 64px; height: 64px; border-radius: 15px; background: #673AB7;
+      background: #F6F5F1; color: #151513; transition: opacity .3s; }
+    #splash .logo { width: 64px; height: 64px; border-radius: 14px; background: #151513;
       display: flex; align-items: center; justify-content: center; }
-    #splash .logo svg { width: 38px; height: 38px; }
+    #splash .logo svg { width: 64px; height: 64px; display: block; }
     #splash h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.3px; }
-    #splash p { margin: 0; color: #6B6B76; }
+    #splash p { margin: 0; color: #6F6D66; }
     @media (prefers-color-scheme: dark) {
-      html, body, #splash { background: #111113; color: #EDEDF0; }
-      #splash p { color: #9D9DA8; }
+      html, body, #splash { background: #10100F; color: #F1EFE8; }
+      #splash .logo { background: #F1EFE8; }
+      #splash .logo rect.l { fill: #151513; }
+      #splash p { color: #9C9A92; }
     }
   </style>
   <!-- Browser bridge: local OCR (Tesseract.js / WebAssembly) and Chrome built-in AI. -->
@@ -38,7 +40,7 @@
 <body>
   <div id="splash" aria-label="Loading ShareLess">
     <div class="logo">
-      <svg viewBox="0 0 24 24" fill="#fff" aria-hidden="true"><path d="M12 2 4 5v6c0 5.25 3.4 10.15 8 11 4.6-.85 8-5.75 8-11V5l-8-3z"/></svg>
+      <svg viewBox="0 0 100 100" aria-hidden="true"><rect class="l" x="22" y="25" width="56" height="12" rx="2.4" fill="#F6F5F1"/><rect x="22" y="44" width="56" height="12" rx="2.4" fill="#FFD84D"/><rect class="l" x="22" y="63" width="36" height="12" rx="2.4" fill="#F6F5F1"/></svg>
     </div>
     <h1>ShareLess</h1>
     <p>Share everything. Expose nothing.</p>
