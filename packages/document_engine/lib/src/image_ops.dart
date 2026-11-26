@@ -79,24 +79,47 @@ class OcrImage {
   final double factor;
 }
 
+/// Words shorter than this (in pixels) are too small for reliable OCR.
+const smallTextHeight = 14.0;
+
+/// Median height of recognised words, used to decide whether to enlarge.
+double medianWordHeight(Iterable<double> heights) {
+  final h = heights.where((v) => v > 0).toList()..sort();
+  return h.isEmpty ? 0 : h[h.length ~/ 2];
+}
+
+/// How much to enlarge a page whose words are [wordHeight] pixels tall so
+/// they reach about 22 px, which OCR engines read well. Returns 1 when the
+/// text is already large enough: enlarging normal-sized text can make an
+/// engine skip whole lines.
+double ocrScaleFor(double wordHeight, int longestSide, {double maxFactor = 2.5, int maxSide = 3000}) {
+  if (wordHeight <= 0 || wordHeight >= smallTextHeight || longestSide <= 0) return 1;
+  var f = 22 / wordHeight;
+  if (f > maxFactor) f = maxFactor;
+  final cap = maxSide / longestSide;
+  if (f > cap) f = cap;
+  return f < 1.3 ? 1 : f;
+}
+
 /// Small print (e.g. a phone photo of a letter) is often only a few pixels
-/// tall; OCR engines misread it. Enlarges pages whose longest side is below
-/// [target] by up to [maxFactor]. Only used for recognition, never exported.
-OcrImage upscaleForOcr(Uint8List png, {int target = 2400, double maxFactor = 2.5}) {
+/// tall and gets misread. Enlarges the page by [factor], or, without one,
+/// pages whose longest side is below [target] by up to [maxFactor]. Only used
+/// for recognition, never exported.
+OcrImage upscaleForOcr(Uint8List png, {double? factor, int target = 2400, double maxFactor = 2.5}) {
   final decoded = img.decodeImage(png);
   if (decoded == null) return OcrImage(png, 1);
   final longest = decoded.width > decoded.height ? decoded.width : decoded.height;
-  var factor = target / longest;
-  if (factor > maxFactor) factor = maxFactor;
-  if (factor < 1.3) return OcrImage(png, 1);
+  var f = factor ?? target / longest;
+  if (f > maxFactor) f = maxFactor;
+  if (f < 1.3) return OcrImage(png, 1);
   final resized = img.copyResize(
     decoded,
-    width: (decoded.width * factor).round(),
-    height: (decoded.height * factor).round(),
+    width: (decoded.width * f).round(),
+    height: (decoded.height * f).round(),
     interpolation: img.Interpolation.cubic,
   );
   stripMetadata(resized);
-  return OcrImage(img.encodePng(resized, level: 1), factor);
+  return OcrImage(img.encodePng(resized, level: 1), f);
 }
 
 /// Wraps raw BGRA pixels (e.g. a rendered PDF page) into a metadata-free PNG.
