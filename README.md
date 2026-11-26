@@ -19,6 +19,8 @@ Built for the Firebase Hybrid AI Hackathon 2026. See [`docs/PRD.md`](docs/PRD.md
 | PDF text layer extraction and page rendering | Done: PDFium via `pdfrx`, max 20 MB / 20 pages |
 | Detection: 23 categories (Aadhaar, PAN, passport, DL, cards, UPI, IFSC, bank, IBAN, phone, email, names, addresses, DOB, API keys, JWTs, passwords, private keys, connection strings, private URLs, IPs, GPS, patient and case IDs) | Done: regex + Luhn/Verhoeff/mod-97 checksums + context rules |
 | On-device contextual AI | Android: Gemini Nano through AICore (ML Kit GenAI Prompt API) on supported phones, with an in-app model download. iOS 26+: Apple Foundation Models. Web: Chrome built-in AI (Gemini Nano). Unsupported devices use the deterministic rules engine |
+| Visual detection: ID photos (faces) and QR codes / barcodes | Android/iOS: Google ML Kit face detection + barcode scanning. Web: the browser's Shape Detection API where available (e.g. Chrome on Android/macOS); otherwise use Draw |
+| ID documents | Passports via the MRZ (ICAO 9303 check digits); PAN cards with and without labels; Aadhaar cards and letters (multi-line addresses, enrolment ID, VID) |
 | Risk report | Done: documented heuristic, 0–100 with bands |
 | Redaction editor | Done: toggle findings, draw boxes, redact custom terms, blackout/whiteout, undo/redo, zoom, page navigation, before/after |
 | Permanent redaction | Done: pixels overwritten; PDFs rebuilt image-only (no text layer, fonts, annotations, attachments or Info dictionary); EXIF/ICC/text chunks stripped |
@@ -32,11 +34,11 @@ Built for the Firebase Hybrid AI Hackathon 2026. See [`docs/PRD.md`](docs/PRD.md
 | Privacy settings, AI processing dashboard, detection preferences, compatibility check, help/about | Done |
 | Light/dark theme, Inter font bundled (no font CDN) | Done |
 
-**Not yet implemented** (PRD P1/P2): Android share intent and iOS share extension, encrypted library with biometric lock, visual detection (faces, QR, signatures), batch processing and custom regex rules, and subscriptions.
+**Not yet implemented** (PRD P1/P2): Android share intent and iOS share extension, encrypted library with biometric lock, signature and licence-plate detection, batch processing and custom regex rules, and subscriptions.
 
 ## Verified in this repository
 
-- **93 automated tests.** The `detection_engine` package (59) covers patterns, checksums, scoring, token mapping, sanitizer, AI output validation and a seeded recall fixture (100%). `privacy_guard` (13) covers digest-bound consent, tampering, expiry and the AI routing table. `document_engine` (7) checks EXIF stripping, pixel burning, and that the rebuilt PDF has no text layer or metadata. The app tests (14) cover the full session pipeline, on-device AI validation (with a fake Gemini Nano), the cloud-refusal paths, the history hash chain, and widget smoke tests.
+- **107 automated tests.** The `detection_engine` package (71) covers patterns, checksums, scoring, token mapping, sanitizer, AI output validation and a seeded recall fixture (100%). `privacy_guard` (13) covers digest-bound consent, tampering, expiry and the AI routing table. `document_engine` (7) checks EXIF stripping, pixel burning, and that the rebuilt PDF has no text layer or metadata. The app tests (16) cover the full session pipeline, on-device AI validation (with a fake Gemini Nano), photo/QR region redaction, the cloud-refusal paths, the history hash chain, and widget smoke tests.
 - **The web build was exercised end-to-end in headless Chromium.** The run covered invoice image OCR → 9 findings → redaction → residual scan passed → JPEG export, then the PDF statement (2 pages, 11 findings) → rebuilt PDF, then the developer log → sanitized TXT. Downloaded files were inspected:
   - the PDF has 0 text objects, no `/Font`, `/Info` or `/Producer`, and no original values;
   - the JPEG has no EXIF;
@@ -69,7 +71,7 @@ flutter config --enable-swift-package-manager
 flutter run -d ios
 ```
 
-ML Kit on iOS also needs `LatinOCRResources.bundle` added to the Runner target's *Copy Bundle Resources* phase. Download it from the [`d-date/google-mlkit-swiftpm` 9.0.3 release](https://github.com/d-date/google-mlkit-swiftpm/releases/tag/9.0.3). Without it, iOS OCR returns no text and the app falls back to manual redaction.
+ML Kit on iOS also needs `LatinOCRResources.bundle` (text) and `GoogleMVFaceDetectorResources.bundle` (faces) added to the Runner target's *Copy Bundle Resources* phase. Download it from the [`d-date/google-mlkit-swiftpm` 9.0.3 release](https://github.com/d-date/google-mlkit-swiftpm/releases/tag/9.0.3). Without them, iOS OCR or face detection returns nothing and the app falls back to manual redaction.
 
 ### Web: fully offline OCR
 

@@ -57,7 +57,12 @@ enum SensitiveCategory {
   ipAddress('IP_ADDRESS', 'IP address', CategoryGroup.technical, Severity.low, 'IP'),
   gps('GPS', 'GPS coordinates', CategoryGroup.technical, Severity.medium, 'GPS'),
   patientId('PATIENT_ID', 'Patient identifier', CategoryGroup.medicalLegal, Severity.high, 'PATIENT_ID'),
-  legalCaseId('LEGAL_CASE_ID', 'Legal case identifier', CategoryGroup.medicalLegal, Severity.medium, 'CASE_ID');
+  legalCaseId('LEGAL_CASE_ID', 'Legal case identifier', CategoryGroup.medicalLegal, Severity.medium, 'CASE_ID'),
+
+  // Visual categories: image regions found by on-device face/barcode
+  // detection, not by text rules or language models.
+  facePhoto('FACE_PHOTO', 'Face photo', CategoryGroup.identity, Severity.high, 'PHOTO'),
+  machineCode('QR_BARCODE', 'QR code / barcode', CategoryGroup.identity, Severity.high, 'CODE');
 
   const SensitiveCategory(
     this.wireName,
@@ -78,6 +83,10 @@ enum SensitiveCategory {
 
   /// Tag used in text placeholders, e.g. `[EMAIL_1]`.
   final String placeholderTag;
+
+  /// True for image-region categories (faces, QR codes) that text detectors
+  /// and language models must never report.
+  bool get isVisual => this == facePhoto || this == machineCode;
 
   static SensitiveCategory? fromWire(Object? value) {
     if (value is! String) return null;

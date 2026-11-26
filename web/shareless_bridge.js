@@ -137,11 +137,41 @@
     }
   }
 
+  // Shape Detection API: faces (ID photos) and QR codes / barcodes.
+  function visualSupport() {
+    var s = [];
+    if (typeof window.FaceDetector !== 'undefined') s.push('face');
+    if (typeof window.BarcodeDetector !== 'undefined') s.push('code');
+    return s.join(',');
+  }
+
+  async function visualDetect(pngBytes) {
+    var out = { faces: [], codes: [] };
+    try {
+      var bitmap = await createImageBitmap(new Blob([pngBytes], { type: 'image/png' }));
+      if (typeof window.FaceDetector !== 'undefined') {
+        try {
+          var faces = await new window.FaceDetector({ fastMode: false, maxDetectedFaces: 10 }).detect(bitmap);
+          faces.forEach(function (f) { var b = f.boundingBox; out.faces.push({ x: b.x, y: b.y, w: b.width, h: b.height }); });
+        } catch (e) { /* unsupported in this browser */ }
+      }
+      if (typeof window.BarcodeDetector !== 'undefined') {
+        try {
+          var codes = await new window.BarcodeDetector().detect(bitmap);
+          codes.forEach(function (c) { var b = c.boundingBox; out.codes.push({ x: b.x, y: b.y, w: b.width, h: b.height }); });
+        } catch (e) { /* unsupported in this browser */ }
+      }
+    } catch (e) { /* ignore */ }
+    return JSON.stringify(out);
+  }
+
   window.sharelessBridge = {
     ocr: ocr,
     ocrSource: function () { return ocrSource; },
     aiAvailability: aiAvailability,
     aiPrompt: aiPrompt,
     aiDownload: aiDownload,
+    visualSupport: visualSupport,
+    visualDetect: visualDetect,
   };
 })();

@@ -32,6 +32,38 @@ abstract class OnDeviceLanguageModel {
   Future<bool> requestDownload();
 }
 
+enum VisualKind { face, code }
+
+/// An image region found by on-device face or barcode detection, in the
+/// page PNG's pixel space.
+class VisualRegion {
+  const VisualRegion(this.kind, this.box, {this.confidence = 0.9});
+  final VisualKind kind;
+  final TextBox box;
+  final double confidence;
+}
+
+/// Finds faces (ID photos) and QR codes / barcodes in a page image, locally.
+abstract class VisualDetector {
+  String get label;
+  Future<bool> isAvailable();
+  Future<List<VisualRegion>> detect(Uint8List png);
+}
+
+class UnavailableVisualDetector implements VisualDetector {
+  const UnavailableVisualDetector(this.reason);
+  final String reason;
+
+  @override
+  String get label => 'Unavailable ($reason)';
+
+  @override
+  Future<bool> isAvailable() async => false;
+
+  @override
+  Future<List<VisualRegion>> detect(Uint8List png) async => const [];
+}
+
 /// Storage for redacted outputs the user explicitly saves to the Library.
 abstract class LibraryStorage {
   /// True when saved items survive an app restart.
@@ -50,9 +82,11 @@ class PlatformServices {
     required this.library,
     required this.platformName,
     required this.isWeb,
+    this.visual = const UnavailableVisualDetector('not supported here'),
   });
 
   final OcrEngine ocr;
+  final VisualDetector visual;
   final OnDeviceLanguageModel languageModel;
   final LibraryStorage library;
   final String platformName;

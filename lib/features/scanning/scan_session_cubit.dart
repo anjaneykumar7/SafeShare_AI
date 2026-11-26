@@ -100,6 +100,7 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
         : const [
             AnalysisStep('prepare', 'Preparing pages'),
             AnalysisStep('ocr', 'Extracting text (OCR)'),
+            AnalysisStep('visual', 'Finding photos and QR codes'),
             AnalysisStep('rules', 'Detecting sensitive information'),
             AnalysisStep('ai', 'On-device contextual AI'),
             AnalysisStep('score', 'Preparing redaction suggestions'),
@@ -207,6 +208,61 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
         }
       }
 
+      // Faces (ID photos) and QR codes / barcodes: image regions, not text.
+      final visualFindings = <Finding>[];
+      final visualBoxes = <String, List<TextBox>>{};
+      String? visualLabel;
+      if (doc.kind != DocumentKind.text) {
+        step('visual', StepStatus.running);
+        final wantFaces = !options.disabledCategories.contains(SensitiveCategory.facePhoto);
+        final wantCodes = !options.disabledCategories.contains(SensitiveCategory.machineCode);
+        if ((wantFaces || wantCodes) && await _platform.visual.isAvailable()) {
+          visualLabel = _platform.visual.label;
+          for (final p in pages) {
+            check();
+            List<VisualRegion> regions;
+            try {
+              regions = await _platform.visual.detect(p.png);
+            } catch (_) {
+              regions = const [];
+            }
+            for (final r in regions) {
+              final face = r.kind == VisualKind.face;
+              if (face ? !wantFaces : !wantCodes) continue;
+              final b = r.box;
+              // An ID photo is larger than the detected face: include hair,
+              // ears and shoulders. QR codes get a small quiet-zone margin.
+              final box = face
+                  ? TextBox(b.left - b.width * 0.35, b.top - b.height * 0.55, b.right + b.width * 0.35,
+                          b.bottom + b.height * 0.6)
+                      .clamp(p.width.toDouble(), p.height.toDouble())
+                  : b.inflate(6).clamp(p.width.toDouble(), p.height.toDouble());
+              final id = 'vis_p${p.index}_${(visualFindings.length + 1).toString().padLeft(3, '0')}';
+              visualFindings.add(Finding(
+                id: id,
+                category: face ? SensitiveCategory.facePhoto : SensitiveCategory.machineCode,
+                severity: Severity.high,
+                confidence: r.confidence,
+                start: 0,
+                end: 0,
+                value: '',
+                source: DetectionSource.visual,
+                pageIndex: p.index,
+                reason: face ? 'Face detected in the image (ID photo)' : 'QR code or barcode (can encode personal data)',
+              ));
+              visualBoxes[id] = [box];
+            }
+          }
+          step('visual', StepStatus.done,
+              detail: visualFindings.isEmpty
+                  ? 'No photos or codes found'
+                  : '${visualFindings.length} photo/code region${visualFindings.length == 1 ? '' : 's'} found on this device');
+        } else {
+          step('visual', StepStatus.skipped,
+              detail: wantFaces || wantCodes ? 'Not available here. Use Draw to cover photos and QR codes.' : 'Turned off');
+        }
+      }
+
       // Deterministic rules.
       step('rules', StepStatus.running);
       final ruleFindings = <Finding>[];
@@ -222,7 +278,7 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
           progress: 0.75);
 
       // On-device contextual AI (original content → on-device only).
-      var findings = ruleFindings;
+      var findings = <Finding>[...ruleFindings];
       AiProviderKind? provider;
       String? aiNote;
       var rejected = 0;
@@ -253,10 +309,11 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
         }
       }
 
+      findings = [...visualFindings, ...findings];
       step('score', StepStatus.running);
-      final boxes = <String, List<TextBox>>{};
+      final boxes = <String, List<TextBox>>{...visualBoxes};
       for (final f in findings) {
-        if (textPage != null) continue;
+        if (textPage != null || f.source == DetectionSource.visual) continue;
         final page = pages.firstWhere((p) => p.index == f.pageIndex);
         boxes[f.id] = page.text.boxesForRange(f.start, f.end, padding: 4);
       }
@@ -276,6 +333,7 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
         contextualNote: provider == null ? aiNote : null,
         aiRejected: rejected,
         analysisMs: sw.elapsedMilliseconds,
+        visualEngine: visualLabel,
       ));
       unawaited(_activity.record(
         kind: ActivityKind.scan,

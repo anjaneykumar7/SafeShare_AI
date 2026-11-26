@@ -214,6 +214,7 @@ class _EngineLine extends StatelessWidget {
     final ai = state.contextualProvider;
     final rows = <(IconData, String)>[
       if (state.ocrEngine != null) (Icons.document_scanner_outlined, 'Text: ${state.ocrEngine}'),
+      if (state.visualEngine != null) (Icons.face_retouching_off_outlined, 'Photos & codes: ${state.visualEngine}'),
       (Icons.rule_rounded, 'Rules: patterns + Luhn/Verhoeff checksums'),
       (
         Icons.memory_rounded,
@@ -398,7 +399,8 @@ class FindingTile extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(f.category.label, style: context.text.titleSmall),
-                  Text(f.maskedValue, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodySmall),
+                  Text(f.value.isEmpty ? 'Image region on page ${f.pageIndex + 1}' : f.maskedValue,
+                      maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodySmall),
                   const SizedBox(height: 2),
                   Text(
                     '${f.severity.name} · ${(f.confidence * 100).round()}% · ${f.source.label}'
@@ -483,10 +485,11 @@ class _FindingDetailsState extends State<_FindingDetails> {
                 children: [
                   Expanded(
                     child: SelectableText(
-                      _reveal ? f.value : f.maskedValue,
+                      f.value.isEmpty ? 'Image region (no text)' : (_reveal ? f.value : f.maskedValue),
                       style: const TextStyle(fontFamily: 'monospace', fontSize: 15),
                     ),
                   ),
+                  if (f.value.isNotEmpty)
                   IconButton(
                     tooltip: _reveal ? 'Hide value' : 'Reveal value (on this device only)',
                     onPressed: () => setState(() => _reveal = !_reveal),

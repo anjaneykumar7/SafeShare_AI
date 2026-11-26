@@ -500,6 +500,59 @@ void main() {
     });
   });
 
+  group('PAN cards (synthetic OCR layouts)', () {
+    List<String> values(String text, SensitiveCategory c) =>
+        engine.detect(text).where((f) => f.category == c).map((f) => f.value).toList();
+
+    test('new format: labels on their own line, value below', () {
+      const card = 'INCOME TAX DEPARTMENT GOVT. OF INDIA\n'
+          'Permanent Account Number\nBNZPK7342Q\n'
+          '/ Name\nKiran Rao\n'
+          '/ Father\'s Name\nSuresh Rao\n'
+          '/ Date of Birth\n14/02/1988\n'
+          '/ Signature';
+      expect(values(card, SensitiveCategory.pan), ['BNZPK7342Q']);
+      expect(values(card, SensitiveCategory.personalName), containsAll(['Kiran Rao', 'Suresh Rao']));
+      expect(values(card, SensitiveCategory.dateOfBirth), ['14/02/1988']);
+    });
+
+    test('old format: no labels, names in capitals', () {
+      const card = 'INCOME TAX DEPARTMENT\nGOVT. OF INDIA\n'
+          'R KARTHIK\nSUBRAMANIAN\n14/02/1988\n'
+          'Permanent Account Number\nBNZPK7342Q\nSignature';
+      expect(values(card, SensitiveCategory.personalName), containsAll(['R KARTHIK', 'SUBRAMANIAN']));
+      expect(values(card, SensitiveCategory.dateOfBirth), ['14/02/1988']);
+      expect(values(card, SensitiveCategory.pan), ['BNZPK7342Q']);
+      // Card furniture is not a name.
+      expect(values(card, SensitiveCategory.personalName),
+          isNot(anyOf(contains('INCOME TAX DEPARTMENT'), contains('GOVT. OF INDIA'))));
+    });
+
+    test('specimen numbers with an invalid holder letter are still caught on a PAN card', () {
+      expect(values('Permanent Account Number\nABCDE1234A', SensitiveCategory.pan), ['ABCDE1234A']);
+      // ...but not out of context.
+      expect(values('Order ABCDE1234A shipped', SensitiveCategory.pan), isEmpty);
+    });
+
+    test('LLP (E) and K holder types are valid', () {
+      expect(panStructureValid('AAAEK1234Q'), isTrue);
+      expect(values('PAN AABEK1234Q', SensitiveCategory.pan), ['AABEK1234Q']);
+    });
+
+    test('Aadhaar card front: name above the DOB line', () {
+      const card = 'Government of India\nMeera Iyer\nDOB: 05/06/1995\nFEMALE\n2345 6789 0124';
+      expect(values(card, SensitiveCategory.personalName), ['Meera Iyer']);
+      expect(values(card, SensitiveCategory.dateOfBirth), ['05/06/1995']);
+    });
+
+    test('visual categories are never accepted from language models', () {
+      final page = TokenizedPage.fromPlainText('photo here');
+      final r = parseAiDetection('{"items":[{"category":"FACE_PHOTO","tokenIds":["t_0"]}]}', page: page);
+      expect(r.findings, isEmpty);
+      expect(buildDetectionPrompt(page), isNot(contains('FACE_PHOTO')));
+    });
+  });
+
   group('synthetic recall fixture', () {
     test('detects >95% of seeded items', () {
       final a = validAadhaar();

@@ -61,6 +61,8 @@ dependencies:
     path: packages/privacy_guard
   document_engine:
     path: packages/document_engine
+  google_mlkit_face_detection: ^1.0.3
+  google_mlkit_barcode_scanning: ^1.0.3
 
 dev_dependencies:
   flutter_test:

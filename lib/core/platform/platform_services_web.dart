@@ -13,6 +13,8 @@ extension type _Bridge._(JSObject _) implements JSObject {
   external JSPromise<JSString> aiAvailability();
   external JSPromise<JSString> aiPrompt(JSString instructions, JSString prompt);
   external JSString aiDownload();
+  external JSString visualSupport();
+  external JSPromise<JSString> visualDetect(JSUint8Array png);
   external JSString ocrSource();
 }
 
@@ -23,6 +25,7 @@ PlatformServices createPlatformServices() => PlatformServices(
       ocr: BrowserOcrEngine(),
       languageModel: BrowserLanguageModel(),
       library: MemoryLibraryStorage(),
+      visual: BrowserVisualDetector(),
       platformName: 'Web',
       isWeb: true,
     );
@@ -76,6 +79,37 @@ class BrowserOcrEngine implements OcrEngine {
 
   @override
   Future<void> dispose() async {}
+}
+
+/// The browser's Shape Detection API (FaceDetector / BarcodeDetector), when
+/// available (e.g. Chrome on Android, ChromeOS, macOS).
+class BrowserVisualDetector implements VisualDetector {
+  @override
+  String get label => 'Browser shape detection (on-device)';
+
+  @override
+  Future<bool> isAvailable() async {
+    final support = _bridge?.visualSupport().toDart ?? '';
+    return support.isNotEmpty;
+  }
+
+  @override
+  Future<List<VisualRegion>> detect(Uint8List png) async {
+    final bridge = _bridge;
+    if (bridge == null) return const [];
+    final decoded = jsonDecode((await bridge.visualDetect(png.toJS).toDart).toDart);
+    if (decoded is! Map) return const [];
+    final out = <VisualRegion>[];
+    for (final (key, kind) in [('faces', VisualKind.face), ('codes', VisualKind.code)]) {
+      for (final r in (decoded[key] as List?) ?? const []) {
+        if (r is! Map) continue;
+        final x = (r['x'] as num).toDouble();
+        final y = (r['y'] as num).toDouble();
+        out.add(VisualRegion(kind, TextBox(x, y, x + (r['w'] as num).toDouble(), y + (r['h'] as num).toDouble())));
+      }
+    }
+    return out;
+  }
 }
 
 /// Chrome's built-in Prompt API (Gemini Nano) when the browser exposes it.

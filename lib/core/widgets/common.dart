@@ -445,6 +445,8 @@ IconData categoryIcon(SensitiveCategory c) => switch (c) {
       SensitiveCategory.gps => Icons.location_on_outlined,
       SensitiveCategory.patientId => Icons.local_hospital_outlined,
       SensitiveCategory.legalCaseId => Icons.gavel_rounded,
+      SensitiveCategory.facePhoto => Icons.account_box_outlined,
+      SensitiveCategory.machineCode => Icons.qr_code_2_rounded,
     };
 
 Color severityColor(Severity s) => switch (s) {

@@ -92,6 +92,7 @@ class DetectionEngine {
     _legalCaseIds(text, c);
     _aadhaarIds(text, c);
     _mrz(text, c);
+    _idCardLayout(text, c);
     _names(text, c);
     _addresses(text, c);
 
@@ -434,14 +435,25 @@ class DetectionEngine {
     }
   }
 
-  static final _panRe = RegExp(r'(?<![A-Z0-9])[A-Z]{3}[ABCFGHJLPT][A-Z]\d{4}[A-Z](?![A-Z0-9])');
+  static final _panRe = RegExp(r'(?<![A-Z0-9])[A-Z]{3}[ABCEFGHJKLPT][A-Z]\d{4}[A-Z](?![A-Z0-9])');
+  static final _panLooseRe = RegExp(r'(?<![A-Z0-9])[A-Z]{5}\d{4}[A-Z](?![A-Z0-9])');
   static final _panContext = RegExp(r'(?:\bpan\b|permanent account|income tax)');
+  static final _panCardCue = RegExp(r'income\s*tax|permanent\s+account\s+number|आयकर', caseSensitive: false);
 
   static void _pan(String text, List<_Candidate> out) {
     for (final m in _panRe.allMatches(text)) {
       final ctx = _hasContext(text, m.start, _panContext, window: 40);
       _addGroup(out, m, 0, SensitiveCategory.pan, ctx ? 0.98 : 0.9,
           reason: 'PAN structure (AAAAA9999A)');
+    }
+    // Specimen/printed cards may not follow the holder-type letter rule; on a
+    // PAN card (or right after a PAN label) any AAAAA9999A token is the PAN.
+    final onPanCard = _panCardCue.hasMatch(text);
+    for (final m in _panLooseRe.allMatches(text)) {
+      if (_panRe.hasMatch(m.group(0)!)) continue;
+      if (onPanCard || _hasContext(text, m.start, _panContext, window: 40)) {
+        _addGroup(out, m, 0, SensitiveCategory.pan, 0.86, reason: 'PAN-format number on a PAN card');
+      }
     }
   }
 
@@ -624,7 +636,7 @@ class DetectionEngine {
 
   /// Labels after which a personal name usually follows.
   static final _nameLabel = RegExp(
-    r"(?:\b(?:full\s+name|customer\s+name|patient\s+name|account\s+holder(?:\s+name)?|holder\s+name|card\s*holder|applicant(?:\s+name)?|employee\s+name|insured(?:\s+name)?|nominee|beneficiary|father'?s\s+name|mother'?s\s+name|spouse(?:\s+name)?|guardian|(?<!(?:company|bank|branch|product|file|business|shop|store|host|domain|brand|item|vendor|merchant|user|app|device|model|plan|project|network|wifi|account)[ \t]{1,3})name|patient|customer|client|employee|from|to|prepared\s+for|signed\s+by)\s*[:\-–]|\b(?:bill(?:ed)?\s+to|ship(?:ped)?\s+to|sold\s+to|dear|attn\.?|attention|s/o|d/o|w/o|c/o|surname|given\s+names?(?:\s*\(s\))?|first\s+name|last\s+name|holder'?s\s+name)(?![A-Za-z])[:\-–,]?|(?:(?<=\n)|^)[ \t]*to(?=[ \t]*\n))[ \t]*\n?[ \t]*",
+    r"(?:\b(?:full\s+name|customer\s+name|patient\s+name|account\s+holder(?:\s+name)?|holder\s+name|card\s*holder|applicant(?:\s+name)?|employee\s+name|insured(?:\s+name)?|nominee|beneficiary|father'?s\s+name|mother'?s\s+name|spouse(?:\s+name)?|guardian|(?<!(?:company|bank|branch|product|file|business|shop|store|host|domain|brand|item|vendor|merchant|user|app|device|model|plan|project|network|wifi|account)[ \t]{1,3})name|patient|customer|client|employee|from|to|prepared\s+for|signed\s+by)\s*[:\-–]|\b(?:bill(?:ed)?\s+to|ship(?:ped)?\s+to|sold\s+to|dear|attn\.?|attention|s/o|d/o|w/o|c/o|surname|given\s+names?(?:\s*\(s\))?|first\s+name|last\s+name|holder'?s\s+name)(?![A-Za-z])[:\-–,]?|(?:(?<=\n)|^)[ \t]*to(?=[ \t]*\n)|(?<!(?:company|bank|branch|product|file|business|user)[ \t]{1,3})name(?=[ \t]*\n)|father'?s\s+name(?=[ \t]*\n))[ \t]*\n?[ \t]*",
     caseSensitive: false,
   );
   static final _honorific = RegExp(r'\b(?:Mr|Mrs|Ms|Miss|Dr|Shri|Smt|Sri|Kumari|Prof)\.?[ \t]+(?=[A-Z])');
@@ -974,6 +986,73 @@ class DetectionEngine {
         final mon = _monthNames[mm - 1];
         for (final f in ['$dd/$m2/$yyyy', '$dd-$m2-$yyyy', '$dd.$m2.$yyyy', '$dd $mon $yyyy', '$yyyy-$m2-$dd']) {
           findValue(f, SensitiveCategory.dateOfBirth, 'Date of birth confirmed by the MRZ');
+        }
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // ID-card layouts without labels (PAN, Aadhaar front)
+  // ---------------------------------------------------------------------------
+
+  static const _idHeaderWords = {
+    'income', 'department', 'govt', 'government', 'permanent', 'signature', 'duplicate', 'republic',
+    'unique', 'identification', 'authority', 'enrolment', 'dob', 'birth', 'father', 'mother',
+    'husband', 'holder', 'photo', 'qr', 'specimen', 'sample', 'issue', 'expiry', 'valid', 'nationality',
+    'of', 'and', 'the', 'number', 'account', 'tax', 'india', 'card', 'name', 'pan', 'aadhaar', 'aadhar',
+  };
+  static final _idDocCue = RegExp(
+    r'income\s*tax|permanent\s+account\s+number|government\s+of\s+india|govt\.?\s+of\s+india|unique\s+identification|aadhaa?r|आधार|आयकर',
+    caseSensitive: false,
+  );
+  static final _dobLineCue = RegExp(r'\b(?:dob|d\.o\.b|date\s+of\s+birth|year\s+of\s+birth)\b|जन्म', caseSensitive: false);
+  static final _anyDate = RegExp(r'(?<![\d/])\d{1,2}[/\-.]\d{1,2}[/\-.](?:19|20)\d{2}(?![\d/])');
+
+  static bool _nameShaped(String line, {required bool upperOnly}) {
+    final t = line.trim();
+    if (t.length < 3 || t.length > 45 || RegExp(r'\d').hasMatch(t)) return false;
+    final ok = upperOnly
+        ? RegExp(r"^[A-Z][A-Z.']*(?:\s+[A-Z][A-Z.']*){0,4}$").hasMatch(t)
+        : RegExp(r"^[A-Z][A-Za-z.']*(?:\s+[A-Z][A-Za-z.']*){1,4}$").hasMatch(t);
+    if (!ok) return false;
+    final words = t.toLowerCase().split(RegExp(r'\s+')).map((w) => w.replaceAll(RegExp(r'[^a-z]'), ''));
+    if (words.any((w) => _idHeaderWords.contains(w) || _nameStopWords.contains(w))) return false;
+    return words.any((w) => w.length >= 3);
+  }
+
+  static void _idCardLayout(String text, List<_Candidate> out) {
+    if (!_idDocCue.hasMatch(text)) return;
+    final lines = _lines(text);
+    final onPanCard = _panCardCue.hasMatch(text);
+    for (var li = 0; li < lines.length; li++) {
+      final (s, e) = lines[li];
+      if (e <= s) continue;
+      final line = text.substring(s, e);
+      // PAN cards carry exactly one date: the date of birth.
+      if (onPanCard) {
+        for (final m in _anyDate.allMatches(line)) {
+          out.add(_Candidate(SensitiveCategory.dateOfBirth, s + m.start, s + m.end, 0.86,
+              source: DetectionSource.contextRule, reason: 'Date on a PAN card (date of birth)'));
+        }
+        // Old-format PAN cards print the holder's and father's names in
+        // capitals without labels.
+        if (_nameShaped(line, upperOnly: true)) {
+          final t = _trimRange(text, s, e);
+          out.add(_Candidate(SensitiveCategory.personalName, t.$1, t.$2, 0.8,
+              source: DetectionSource.contextRule, reason: 'Name line on a PAN card'));
+        }
+      }
+      // Aadhaar-style cards: the holder's name is the line just above DOB.
+      if (_dobLineCue.hasMatch(line) && li > 0) {
+        for (var k = li - 1; k >= 0 && k >= li - 2; k--) {
+          final prev = text.substring(lines[k].$1, lines[k].$2);
+          if (prev.trim().isEmpty) continue;
+          if (_nameShaped(prev, upperOnly: false) || _nameShaped(prev, upperOnly: true)) {
+            final t = _trimRange(text, lines[k].$1, lines[k].$2);
+            out.add(_Candidate(SensitiveCategory.personalName, t.$1, t.$2, 0.8,
+                source: DetectionSource.contextRule, reason: 'Name line above the date of birth on an ID card'));
+          }
+          break;
         }
       }
     }

@@ -12,7 +12,10 @@ enum DetectionSource {
   onDeviceAi('On-device AI'),
 
   /// Drawn or selected by the user.
-  manual('Manual');
+  manual('Manual'),
+
+  /// On-device face or barcode detection on the page image.
+  visual('Visual detection');
 
   const DetectionSource(this.label);
   final String label;
@@ -22,6 +25,7 @@ enum DetectionSource {
         DetectionSource.contextRule => 'context_rule',
         DetectionSource.onDeviceAi => 'on_device_ai',
         DetectionSource.manual => 'manual',
+        DetectionSource.visual => 'visual',
       };
 }
 

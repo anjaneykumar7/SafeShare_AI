@@ -103,6 +103,7 @@ class ScanSessionState {
     this.answers = const [],
     this.analysisMs = 0,
     this.downscaled = false,
+    this.visualEngine,
   });
 
   final ImportedDocument? document;
@@ -140,6 +141,9 @@ class ScanSessionState {
   final List<AiAnswer> answers;
   final int analysisMs;
   final bool downscaled;
+
+  /// Face/barcode detector that actually ran (null when unavailable).
+  final String? visualEngine;
 
   bool get isText => document?.kind == DocumentKind.text;
   bool get hasDocument => document != null;
@@ -181,6 +185,7 @@ class ScanSessionState {
     List<AiAnswer>? answers,
     int? analysisMs,
     bool? downscaled,
+    String? visualEngine,
   }) {
     return ScanSessionState(
       document: document ?? this.document,
@@ -208,6 +213,7 @@ class ScanSessionState {
       answers: answers ?? this.answers,
       analysisMs: analysisMs ?? this.analysisMs,
       downscaled: downscaled ?? this.downscaled,
+      visualEngine: visualEngine ?? this.visualEngine,
     );
   }
 }

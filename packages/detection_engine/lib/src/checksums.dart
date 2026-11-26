@@ -101,7 +101,7 @@ bool aadhaarValid(String number) {
 
 /// PAN structure: AAAAA9999A where the 4th character is a holder-type code.
 bool panStructureValid(String pan) {
-  return RegExp(r'^[A-Z]{3}[ABCFGHJLPT][A-Z][0-9]{4}[A-Z]$').hasMatch(pan.trim());
+  return RegExp(r'^[A-Z]{3}[ABCEFGHJKLPT][A-Z][0-9]{4}[A-Z]$').hasMatch(pan.trim());
 }
 
 /// IFSC structure: 4 letters, a literal 0, then 6 alphanumerics.

@@ -2,6 +2,8 @@ import 'dart:io';
 
 import 'package:detection_engine/detection_engine.dart';
 import 'package:flutter/services.dart';
+import 'package:google_mlkit_barcode_scanning/google_mlkit_barcode_scanning.dart';
+import 'package:google_mlkit_face_detection/google_mlkit_face_detection.dart';
 import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -18,6 +20,7 @@ PlatformServices createPlatformServices() {
         ? NativeOnDeviceLanguageModel()
         : const UnavailableLanguageModel('No on-device model on this platform'),
     library: FileLibraryStorage(),
+    visual: mobile ? MlKitVisualDetector() : const UnavailableVisualDetector('needs Android or iOS'),
     platformName: Platform.isAndroid
         ? 'Android'
         : Platform.isIOS
@@ -87,6 +90,44 @@ class MlKitOcrEngine implements OcrEngine {
   Future<void> dispose() async {
     await _recognizer?.close();
     _recognizer = null;
+  }
+}
+
+/// ML Kit face detection and barcode scanning, fully on-device.
+class MlKitVisualDetector implements VisualDetector {
+  FaceDetector? _faces;
+  BarcodeScanner? _codes;
+
+  @override
+  String get label => 'Google ML Kit face & barcode detection (on-device)';
+
+  @override
+  Future<bool> isAvailable() async => Platform.isAndroid || Platform.isIOS;
+
+  @override
+  Future<List<VisualRegion>> detect(Uint8List png) async {
+    final dir = await getTemporaryDirectory();
+    final file = File('${dir.path}/$_tempPrefix${DateTime.now().microsecondsSinceEpoch}_v.png');
+    await file.writeAsBytes(png, flush: true);
+    final regions = <VisualRegion>[];
+    try {
+      final input = InputImage.fromFilePath(file.path);
+      _faces ??= FaceDetector(
+        options: FaceDetectorOptions(performanceMode: FaceDetectorMode.accurate, minFaceSize: 0.05),
+      );
+      _codes ??= BarcodeScanner();
+      for (final f in await _faces!.processImage(input)) {
+        final r = f.boundingBox;
+        regions.add(VisualRegion(VisualKind.face, TextBox(r.left, r.top, r.right, r.bottom)));
+      }
+      for (final c in await _codes!.processImage(input)) {
+        final r = c.boundingBox;
+        regions.add(VisualRegion(VisualKind.code, TextBox(r.left, r.top, r.right, r.bottom), confidence: 0.97));
+      }
+      return regions;
+    } finally {
+      if (await file.exists()) await file.delete();
+    }
   }
 }
 
