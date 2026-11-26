@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/dependencies.dart';
 import '../../app/router.dart';
+import '../../app/theme.dart';
 import '../../core/widgets/common.dart';
 
 class SplashPage extends StatefulWidget {
@@ -39,39 +40,19 @@ class _SplashPageState extends State<SplashPage> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: LinearGradient(
-            colors: [Color(0xFF221640), Color(0xFF3A2370), Color(0xFF5B2FB0)],
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-          ),
-        ),
-        child: Center(
-          child: FadeTransition(
-            opacity: CurvedAnimation(parent: _c, curve: Curves.easeOut),
-            child: ScaleTransition(
-              scale: Tween(begin: 0.85, end: 1.0).animate(CurvedAnimation(parent: _c, curve: Curves.easeOutBack)),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const AppLogo(size: 96),
-                  const SizedBox(height: 24),
-                  Text('ShareLess',
-                      style: Theme.of(context)
-                          .textTheme
-                          .headlineMedium
-                          ?.copyWith(color: Colors.white, fontSize: 32, fontWeight: FontWeight.w800)),
-                  const SizedBox(height: 10),
-                  Text('Share everything.\nExpose nothing.',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context)
-                          .textTheme
-                          .bodyLarge
-                          ?.copyWith(color: Colors.white.withValues(alpha: 0.85), fontSize: 18)),
-                ],
-              ),
-            ),
+      body: Center(
+        child: FadeTransition(
+          opacity: CurvedAnimation(parent: _c, curve: Curves.easeOut),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const AppLogo(size: 64),
+              const SizedBox(height: 16),
+              Text('ShareLess', style: Theme.of(context).textTheme.headlineMedium),
+              const SizedBox(height: 6),
+              Text('Share everything. Expose nothing.',
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: context.palette.muted)),
+            ],
           ),
         ),
       ),

@@ -92,7 +92,7 @@ class _SummaryPageState extends State<SummaryPage> {
           return Scaffold(
             appBar: AppBar(title: const Text('AI Summary')),
             body: EmptyState(
-              icon: Icons.auto_awesome_rounded,
+              icon: Icons.notes_outlined,
               title: 'Redact first',
               message: 'AI only ever sees the sanitized version of your document.',
               action: FilledButton(
@@ -162,10 +162,10 @@ class _SummaryPageState extends State<SummaryPage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text('Deeper summary with Cloud AI', style: context.text.titleSmall),
+                                  Text('Longer summary from Cloud AI', style: context.text.titleSmall),
                                   Text(
                                     ai.cloudPossible
-                                        ? 'Review the exact sanitized text first. Nothing is sent without your approval.'
+                                        ? 'You\u2019ll see the exact text before anything is sent.'
                                         : ai.cloudBlockedReason,
                                     style: context.text.bodySmall,
                                   ),
@@ -237,7 +237,7 @@ class _SummaryPageState extends State<SummaryPage> {
             children: [
               StatusPill.info(context, summary.documentType, icon: Icons.description_outlined),
               const SizedBox(height: 12),
-              Text('Document Summary', style: context.text.titleMedium),
+              Text('Summary', style: context.text.titleMedium),
               const SizedBox(height: 6),
               Text(summary.summary, style: context.text.bodyLarge),
             ],
@@ -249,7 +249,7 @@ class _SummaryPageState extends State<SummaryPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Key Details (Sanitized)', style: context.text.titleMedium),
+              Text('Details', style: context.text.titleMedium),
               const SizedBox(height: 8),
               if (rows.isEmpty) Text('No key facts found.', style: context.text.bodyMedium),
               for (final f in rows)

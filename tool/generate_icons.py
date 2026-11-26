@@ -43,12 +43,10 @@ def shield(draw, cx, cy, w, h, fill):
 
 
 def master(full_bleed=True):
-    base = gradient(S)
+    base = Image.new("RGB", (S, S), (103, 58, 183))  # flat brand purple, no gradient
     d = ImageDraw.Draw(base)
     shield(d, S / 2, S / 2 + 10, S * 0.50, S * 0.58, (255, 255, 255))
-    shield(d, S / 2, S / 2 + 18, S * 0.30, S * 0.36, (179, 157, 255))
-    # check mark
-    d.line([(S * 0.43, S * 0.53), (S * 0.49, S * 0.59), (S * 0.59, S * 0.46)], fill=(91, 47, 176), width=34, joint="curve")
+    shield(d, S / 2, S / 2 + 10, S * 0.38, S * 0.45, (103, 58, 183))
     if full_bleed:
         return base
     mask = Image.new("L", (S, S), 0)

@@ -42,11 +42,11 @@ class _CompatibilityPageState extends State<CompatibilityPage> {
           return ListView(
             padding: const EdgeInsets.all(AppSpacing.page),
             children: [
-              Text('What runs on your ${platform.platformName.toLowerCase()} device',
+              Text('What this ${platform.platformName == 'Web' ? 'browser' : 'phone'} can do',
                   style: context.text.headlineSmall),
               const SizedBox(height: 6),
               Text(
-                'ShareLess adapts to your hardware. Unsupported features fall back to local deterministic mode. They never fall back silently to the cloud.',
+                'Anything it can\u2019t do falls back to on-phone rules. It never switches to the cloud on its own.',
                 style: context.text.bodyMedium?.copyWith(color: context.palette.muted),
               ),
               const SizedBox(height: 20),
@@ -99,8 +99,8 @@ class _CompatibilityPageState extends State<CompatibilityPage> {
               const SizedBox(height: 16),
               InfoBanner(
                 icon: Icons.lock_outline_rounded,
-                title: 'No account required',
-                message: 'Everything above works without signing in. History stores metadata only and can be turned off.',
+                title: 'No sign-in needed',
+                message: 'History stores file names and counts, and you can turn it off.',
                 color: AppColors.safe,
                 background: context.palette.safeBg,
               ),

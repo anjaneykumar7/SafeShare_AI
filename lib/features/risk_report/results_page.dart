@@ -38,7 +38,7 @@ class _ResultsPageState extends State<ResultsPage> {
         final visible = _filter == null ? s.findings : s.findings.where((f) => f.category.group == _filter).toList();
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Scan Results'),
+            title: const Text('Results'),
             actions: [
               IconButton(
                 tooltip: 'Privacy risk report',
@@ -87,21 +87,21 @@ class _ResultsPageState extends State<ResultsPage> {
                         onTapFinding: (id) => showFindingDetails(context, s.findings.firstWhere((f) => f.id == id)),
                       ),
                       SectionHeader(
-                        'Detected items',
+                        'Found',
                         trailing: s.findings.isEmpty
                             ? null
                             : TextButton(
                                 onPressed: () => cubit.setAllSelected(s.selected.length != s.findings.length),
-                                child: Text(s.selected.length == s.findings.length ? 'Keep all' : 'Select all'),
+                                child: Text(s.selected.length == s.findings.length ? 'Unmark all' : 'Mark all'),
                               ),
                       ),
                       if (s.findings.isEmpty)
                         InfoBanner(
                           icon: Icons.verified_user_outlined,
-                          title: 'No sensitive items detected',
+                          title: 'Nothing found',
                           message: s.pages.isNotEmpty && s.pages.every((p) => p.text.tokens.isEmpty)
-                              ? 'No text could be recognised. You can still draw redactions manually.'
-                              : 'Automatic detection is not perfect. Review the document and add manual redactions if needed.',
+                              ? 'No text could be read. Use Draw to cover anything private.'
+                              : 'Detection can miss things, so check the page and use Draw for anything it missed.',
                           color: AppColors.safe,
                           background: context.palette.safeBg,
                         )
@@ -124,7 +124,7 @@ class _ResultsPageState extends State<ResultsPage> {
                         ),
                       const SizedBox(height: 10),
                       Text(
-                        'Detection is automated and can miss things. Review mandatory before export.',
+                        'Detection can miss things. Check the document before you share it.',
                         textAlign: TextAlign.center,
                         style: context.text.bodySmall,
                       ),
@@ -144,14 +144,13 @@ class _ResultsPageState extends State<ResultsPage> {
                       child: OutlinedButton.icon(
                         onPressed: () => context.push(Routes.redact),
                         icon: const Icon(Icons.edit_outlined),
-                        label: const Text('Review & Edit'),
+                        label: const Text('Edit'),
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
                       child: GradientButton(
-                        label: 'Apply Redactions',
-                        icon: Icons.auto_fix_high_rounded,
+                        label: 'Black out ${s.redactionCount}',
                         onPressed: () => applyRedactionsAndContinue(context),
                       ),
                     ),
@@ -173,33 +172,33 @@ class _SummaryCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final n = state.findings.length;
-    return SurfaceCard(
+    return InkWell(
       onTap: () => context.push(Routes.risk),
-      child: Row(
-        children: [
-          Icon(n == 0 ? Icons.verified_user_outlined : Icons.gpp_maybe_outlined,
-              size: 40, color: n == 0 ? AppColors.safe : context.colors.primary),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(n == 0 ? 'Nothing found' : '$n item${n == 1 ? '' : 's'} found',
+                      style: context.text.headlineSmall),
+                  const SizedBox(height: 4),
+                  Text('Tap an item to see why it was flagged.', style: context.text.bodySmall),
+                ],
+              ),
+            ),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(n == 0 ? 'Nothing detected' : '$n item${n == 1 ? '' : 's'} detected',
-                    style: context.text.titleLarge?.copyWith(fontSize: 20)),
-                Text(n == 0 ? 'Review the document before sharing' : 'Review and apply redactions',
-                    style: context.text.bodySmall),
+                Text('${state.risk.score}', style: context.text.headlineSmall?.copyWith(color: riskColor(state.risk.level))),
+                Text(state.risk.level.label, style: context.text.bodySmall),
               ],
             ),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              RiskBadge(level: state.risk.level),
-              const SizedBox(height: 4),
-              Text('${state.risk.score}/100', style: context.text.labelSmall),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -227,8 +226,7 @@ class _EngineLine extends StatelessWidget {
       (Icons.timer_outlined, 'Analyzed locally in ${(state.analysisMs / 1000).toStringAsFixed(1)} s'),
     ];
     return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: context.palette.safeBg, borderRadius: BorderRadius.circular(14)),
+      padding: const EdgeInsets.symmetric(vertical: 4),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -238,9 +236,9 @@ class _EngineLine extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(r.$1, size: 16, color: AppColors.safe),
+                  Icon(r.$1, size: 15, color: context.palette.muted),
                   const SizedBox(width: 8),
-                  Expanded(child: Text(r.$2, style: context.text.bodySmall?.copyWith(color: context.palette.title))),
+                  Expanded(child: Text(r.$2, style: context.text.bodySmall)),
                 ],
               ),
             ),
@@ -273,12 +271,6 @@ class _DocumentPreview extends StatelessWidget {
         children: [
           Row(
             children: [
-              StatusPill(
-                label: doc.kind.label.toUpperCase(),
-                color: Colors.white,
-                background: doc.kind.label == 'PDF' ? AppColors.risk : context.colors.primary,
-              ),
-              const SizedBox(width: 10),
               Expanded(
                 child: Text(doc.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
               ),

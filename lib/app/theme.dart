@@ -12,33 +12,23 @@ abstract final class AppColors {
   static const warning = Color(0xFFD97706);
   static const info = Color(0xFF2563EB);
 
-  static const lightBackground = Color(0xFFFAF9FF);
+  // Neutral surfaces; purple is reserved for actions and selection.
+  static const lightBackground = Color(0xFFF7F7F8);
   static const lightCard = Color(0xFFFFFFFF);
-  static const lightBorder = Color(0xFFE9E4FA);
-  static const lightMuted = Color(0xFF6B6584);
+  static const lightBorder = Color(0xFFE4E4E8);
+  static const lightMuted = Color(0xFF6B6B76);
+  static const ink = Color(0xFF18171C);
 
-  static const darkBackground = Color(0xFF130E22);
-  static const darkCard = Color(0xFF1E1734);
-  static const darkBorder = Color(0xFF332A52);
-  static const darkMuted = Color(0xFFAFA6CC);
-
-  static const heroGradient = LinearGradient(
-    colors: [Color(0xFF5B2FB0), Color(0xFF7C4DDB), Color(0xFF8E63F0)],
-    begin: Alignment.topLeft,
-    end: Alignment.bottomRight,
-  );
-
-  static const buttonGradient = LinearGradient(
-    colors: [Color(0xFF6A3BD0), Color(0xFF8456EC)],
-    begin: Alignment.centerLeft,
-    end: Alignment.centerRight,
-  );
+  static const darkBackground = Color(0xFF111113);
+  static const darkCard = Color(0xFF1A1A1E);
+  static const darkBorder = Color(0xFF2C2C33);
+  static const darkMuted = Color(0xFF9D9DA8);
 }
 
 abstract final class AppRadii {
-  static const card = 16.0;
-  static const button = 14.0;
-  static const chip = 999.0;
+  static const card = 12.0;
+  static const button = 10.0;
+  static const chip = 6.0;
 }
 
 abstract final class AppSpacing {
@@ -75,22 +65,22 @@ class AppPalette extends ThemeExtension<AppPalette> {
     card: AppColors.lightCard,
     border: AppColors.lightBorder,
     muted: AppColors.lightMuted,
-    tint: Color(0xFFF1ECFF),
-    safeBg: Color(0xFFE8F7EE),
-    riskBg: Color(0xFFFDECEC),
-    warningBg: Color(0xFFFFF4E0),
-    title: AppColors.navy,
+    tint: Color(0xFFF0F0F2),
+    safeBg: Color(0xFFEDF7F0),
+    riskBg: Color(0xFFFBEEEE),
+    warningBg: Color(0xFFFBF3E6),
+    title: AppColors.ink,
   );
 
   static const dark = AppPalette(
     card: AppColors.darkCard,
     border: AppColors.darkBorder,
     muted: AppColors.darkMuted,
-    tint: Color(0xFF2A2047),
-    safeBg: Color(0xFF12301F),
-    riskBg: Color(0xFF3A1618),
-    warningBg: Color(0xFF3A2A10),
-    title: Color(0xFFF2EEFF),
+    tint: Color(0xFF242429),
+    safeBg: Color(0xFF15261B),
+    riskBg: Color(0xFF2E1A1A),
+    warningBg: Color(0xFF2E2414),
+    title: Color(0xFFEDEDF0),
   );
 
   @override
@@ -169,10 +159,10 @@ abstract final class AppTheme {
     );
     final t = base.textTheme;
     final textTheme = t.copyWith(
-      headlineLarge: t.headlineLarge?.copyWith(fontSize: 30, fontWeight: FontWeight.w800, color: palette.title, height: 1.15),
-      headlineMedium: t.headlineMedium?.copyWith(fontSize: 26, fontWeight: FontWeight.w800, color: palette.title, height: 1.2),
-      headlineSmall: t.headlineSmall?.copyWith(fontSize: 24, fontWeight: FontWeight.w700, color: palette.title),
-      titleLarge: t.titleLarge?.copyWith(fontSize: 22, fontWeight: FontWeight.w700, color: palette.title),
+      headlineLarge: t.headlineLarge?.copyWith(fontSize: 28, fontWeight: FontWeight.w700, color: palette.title, height: 1.15, letterSpacing: -0.4),
+      headlineMedium: t.headlineMedium?.copyWith(fontSize: 24, fontWeight: FontWeight.w700, color: palette.title, height: 1.2, letterSpacing: -0.3),
+      headlineSmall: t.headlineSmall?.copyWith(fontSize: 22, fontWeight: FontWeight.w600, color: palette.title, letterSpacing: -0.2),
+      titleLarge: t.titleLarge?.copyWith(fontSize: 20, fontWeight: FontWeight.w600, color: palette.title),
       titleMedium: t.titleMedium?.copyWith(fontSize: 16, fontWeight: FontWeight.w600, color: palette.title),
       titleSmall: t.titleSmall?.copyWith(fontSize: 14, fontWeight: FontWeight.w600, color: palette.title),
       bodyLarge: t.bodyLarge?.copyWith(fontSize: 16, color: palette.title, height: 1.4),
@@ -245,15 +235,15 @@ abstract final class AppTheme {
       ),
       chipTheme: base.chipTheme.copyWith(
         backgroundColor: palette.tint,
-        selectedColor: scheme.primary,
-        side: BorderSide.none,
-        shape: const StadiumBorder(),
+        selectedColor: dark ? const Color(0xFF2E2A45) : const Color(0xFFEDEBF7),
+        side: BorderSide(color: palette.border),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
         labelStyle: textTheme.labelMedium?.copyWith(color: palette.title),
       ),
       dividerTheme: DividerThemeData(color: palette.border, thickness: 1, space: 1),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: palette.card,
-        indicatorColor: palette.tint,
+        indicatorColor: dark ? const Color(0xFF2C2C33) : const Color(0xFFEDEBF7),
         surfaceTintColor: Colors.transparent,
         height: 72,
         labelTextStyle: WidgetStateProperty.resolveWith(
@@ -284,7 +274,7 @@ abstract final class AppTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
-        backgroundColor: AppColors.navy,
+        backgroundColor: AppColors.ink,
         contentTextStyle: textTheme.bodyMedium?.copyWith(color: Colors.white),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),

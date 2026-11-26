@@ -78,19 +78,12 @@ class _ExportSuccessPageState extends State<ExportSuccessPage> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 const SizedBox(height: 8),
-                Center(
-                  child: Container(
-                    width: 96,
-                    height: 96,
-                    decoration: BoxDecoration(color: context.palette.safeBg, shape: BoxShape.circle),
-                    child: const Icon(Icons.verified_user_rounded, color: AppColors.safe, size: 54),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                Text('Ready to share', textAlign: TextAlign.center, style: context.text.headlineSmall),
+                const Icon(Icons.check_circle_outline, color: AppColors.safe, size: 32),
+                const SizedBox(height: 12),
+                Text('Ready to share', style: context.text.headlineSmall),
                 const SizedBox(height: 6),
-                Text('Sensitive information has been redacted.',
-                    textAlign: TextAlign.center, style: context.text.bodyMedium?.copyWith(color: context.palette.muted)),
+                Text('${r.redactions} item${r.redactions == 1 ? '' : 's'} blacked out.',
+                    style: context.text.bodyMedium?.copyWith(color: context.palette.muted)),
                 const SizedBox(height: 20),
                 SurfaceCard(
                   child: Column(
@@ -154,7 +147,7 @@ class _ExportSuccessPageState extends State<ExportSuccessPage> {
                   label: Text(_savedToLibrary ? 'Saved to Library' : 'Keep redacted copy in Library'),
                 ),
                 const SizedBox(height: 20),
-                TextButton(onPressed: _finish, child: const Text('Finish & clear document from memory')),
+                TextButton(onPressed: _finish, child: const Text('Done, clear the original')),
                 Text(
                   'Files already shared outside ShareLess are not affected by deletion here.',
                   textAlign: TextAlign.center,

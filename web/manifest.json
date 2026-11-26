@@ -3,7 +3,7 @@
   "short_name": "ShareLess",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#221640",
+  "background_color": "#F7F7F8",
   "theme_color": "#673AB7",
   "description": "Detect, permanently redact and safely share sensitive information. Share everything. Expose nothing.",
   "orientation": "portrait-primary",

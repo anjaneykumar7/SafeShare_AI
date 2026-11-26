@@ -15,30 +15,25 @@ class _Slide {
 
 const _slides = [
   _Slide(
-    Icons.waving_hand_outlined,
-    'Welcome to ShareLess',
-    'Detect, permanently redact and safely share screenshots, documents, PDFs and text.',
-    ['No account needed', 'Works offline for local workflows', 'Built for India-specific IDs and developer secrets'],
+    Icons.visibility_off_outlined,
+    'Hide personal details before you share',
+    'Black out Aadhaar numbers, addresses, card numbers and API keys in screenshots, PDFs and text.',
+    ['No sign-in', 'Works without internet', 'Reads Aadhaar, PAN, UPI, passports and API keys'],
   ),
   _Slide(
-    Icons.verified_user_outlined,
-    'Privacy-first by design',
-    'Your originals stay on your device. Analysis and redaction run locally.',
+    Icons.smartphone_outlined,
+    'Your file stays on this phone',
+    'Text recognition, detection and redaction all run here.',
     [
-      'Detects Aadhaar, PAN, cards, UPI, emails, API keys and more',
-      'Redactions are burned into pixels, not overlays',
-      'Metadata and PDF text layers are removed on export',
+      'Black boxes are written into the pixels, so they can’t be peeled off',
+      'Exports drop photo location data and a PDF’s hidden text',
     ],
   ),
   _Slide(
-    Icons.hub_outlined,
-    'Hybrid AI, under your control',
-    'On-device AI when your device supports it. Cloud AI only for sanitized text you approve.',
-    [
-      'You see the exact text before anything is sent',
-      'Original content is never sent to the cloud',
-      'The app always shows which AI actually ran',
-    ],
+    Icons.cloud_off_outlined,
+    'Cloud AI only when you say so',
+    'Summaries run on the phone when it has a model. For a cloud summary you see the exact redacted text first, and the app shows which AI wrote each result.',
+    [],
   ),
 ];
 
@@ -61,7 +56,7 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
   void _next() {
     if (_index < _slides.length - 1) {
-      _controller.nextPage(duration: const Duration(milliseconds: 320), curve: Curves.easeOutCubic);
+      _controller.nextPage(duration: const Duration(milliseconds: 260), curve: Curves.easeOut);
     } else {
       context.go('${Routes.compatibility}?onboarding=1');
     }
@@ -75,12 +70,13 @@ class _OnboardingPageState extends State<OnboardingPage> {
           child: ConstrainedBox(
             constraints: const BoxConstraints(maxWidth: 560),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 8, 0),
                   child: Row(
                     children: [
-                      const BrandTitle(logoSize: 30, fontSize: 18),
+                      const BrandTitle(),
                       const Spacer(),
                       TextButton(
                         onPressed: () => context.go('${Routes.compatibility}?onboarding=1'),
@@ -97,28 +93,20 @@ class _OnboardingPageState extends State<OnboardingPage> {
                     itemBuilder: (context, i) => _SlideView(slide: _slides[i]),
                   ),
                 ),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (var i = 0; i < _slides.length; i++)
-                      AnimatedContainer(
-                        duration: const Duration(milliseconds: 200),
-                        margin: const EdgeInsets.symmetric(horizontal: 4),
-                        width: i == _index ? 22 : 8,
-                        height: 8,
-                        decoration: BoxDecoration(
-                          color: i == _index ? context.colors.primary : context.palette.border,
-                          borderRadius: BorderRadius.circular(4),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+                  child: Row(
+                    children: [
+                      Text('${_index + 1} of ${_slides.length}', style: context.text.bodySmall),
+                      const Spacer(),
+                      SizedBox(
+                        width: 160,
+                        child: GradientButton(
+                          label: _index == _slides.length - 1 ? 'Check my phone' : 'Next',
+                          onPressed: _next,
                         ),
                       ),
-                  ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: GradientButton(
-                    label: _index == _slides.length - 1 ? 'Check my device' : 'Next',
-                    trailingIcon: Icons.arrow_forward_rounded,
-                    onPressed: _next,
+                    ],
                   ),
                 ),
               ],
@@ -137,45 +125,26 @@ class _SlideView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+      padding: const EdgeInsets.fromLTRB(20, 48, 20, 16),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const SizedBox(height: 12),
-          Container(
-            width: 170,
-            height: 170,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              gradient: RadialGradient(
-                colors: [context.colors.primary.withValues(alpha: 0.22), context.palette.tint.withValues(alpha: 0.0)],
-              ),
-            ),
-            child: Center(
-              child: Container(
-                width: 110,
-                height: 110,
-                decoration: BoxDecoration(
-                  gradient: AppColors.heroGradient,
-                  borderRadius: BorderRadius.circular(30),
-                  boxShadow: [BoxShadow(color: AppColors.primary.withValues(alpha: 0.35), blurRadius: 24, offset: const Offset(0, 10))],
-                ),
-                child: Icon(slide.icon, color: Colors.white, size: 54),
-              ),
-            ),
-          ),
-          const SizedBox(height: 28),
-          Text(slide.title, textAlign: TextAlign.center, style: context.text.headlineSmall),
-          const SizedBox(height: 10),
-          Text(slide.body,
-              textAlign: TextAlign.center, style: context.text.bodyLarge?.copyWith(color: context.palette.muted)),
+          Icon(slide.icon, size: 40, color: AppColors.primary),
           const SizedBox(height: 24),
+          Text(slide.title, style: context.text.headlineMedium),
+          const SizedBox(height: 12),
+          Text(slide.body, style: context.text.bodyLarge?.copyWith(color: context.palette.muted)),
+          if (slide.points.isNotEmpty) const SizedBox(height: 24),
           for (final p in slide.points)
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.check_circle_rounded, color: context.colors.primary, size: 22),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 2),
+                    child: Icon(Icons.check, color: context.colors.primary, size: 20),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(child: Text(p, style: context.text.bodyLarge)),
                 ],

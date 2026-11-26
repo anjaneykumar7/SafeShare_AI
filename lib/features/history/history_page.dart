@@ -54,7 +54,7 @@ class _HistoryPageState extends State<HistoryPage> {
     final keep = context.select<SettingsCubit, bool>((s) => s.state.keepHistory);
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Activity & Audit Log'),
+        title: const Text('History'),
         centerTitle: false,
         actions: [
           IconButton(tooltip: 'Clear history', onPressed: () => _confirmClear(context), icon: const Icon(Icons.delete_sweep_outlined)),
@@ -70,7 +70,7 @@ class _HistoryPageState extends State<HistoryPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text('A tamper-evident record of every scan, redaction and share. Metadata only, never content.',
+                    Text('Each entry is chained to the one before it, so edits to the log show up. Only file names and counts are stored.',
                         style: context.text.bodySmall),
                     const SizedBox(height: 12),
                     if (!keep)
@@ -213,7 +213,7 @@ class _EntryTile extends StatelessWidget {
         ActivityKind.export => Icons.download_rounded,
         ActivityKind.share => Icons.share_outlined,
         ActivityKind.cloudConsent => Icons.cloud_done_outlined,
-        ActivityKind.aiSummary => Icons.auto_awesome_outlined,
+        ActivityKind.aiSummary => Icons.notes_outlined,
         ActivityKind.saved => Icons.folder_outlined,
       };
 

@@ -86,7 +86,7 @@ class _ExportPageState extends State<ExportPage> {
           return Scaffold(
             appBar: AppBar(title: const Text('Export')),
             body: EmptyState(
-              icon: Icons.auto_fix_high_rounded,
+              icon: Icons.format_color_fill_outlined,
               title: 'Redactions changed',
               message: 'Apply your redactions again to generate a fresh, verified output.',
               action: FilledButton(onPressed: () => applyRedactionsAndContinue(context, next: Routes.export), child: const Text('Apply redactions')),
@@ -97,7 +97,7 @@ class _ExportPageState extends State<ExportPage> {
         final format = _format ?? formats.first;
         final residual = [...out.residualText, ...out.residualPixels];
         return Scaffold(
-          appBar: AppBar(title: const Text('Share securely')),
+          appBar: AppBar(title: const Text('Share the redacted copy')),
           body: ListView(
             padding: const EdgeInsets.all(AppSpacing.page),
             children: [
@@ -135,8 +135,8 @@ class _ExportPageState extends State<ExportPage> {
                                 Text('${out.redactionCount} redactions · ${out.style.name}', style: context.text.bodySmall),
                                 const SizedBox(height: 10),
                                 out.verified
-                                    ? StatusPill.safe(context, 'Redacted & verified')
-                                    : StatusPill.warn(context, 'Needs review'),
+                                    ? StatusPill.safe(context, 'Re-checked')
+                                    : StatusPill.warn(context, 'Needs a look'),
                                 if (out.keptVisible > 0) ...[
                                   const SizedBox(height: 8),
                                   Text('${out.keptVisible} detected item${out.keptVisible == 1 ? '' : 's'} kept visible by you',
@@ -152,19 +152,19 @@ class _ExportPageState extends State<ExportPage> {
                     if (residual.isNotEmpty)
                       InfoBanner(
                         icon: Icons.warning_amber_rounded,
-                        title: 'Residual scan found ${residual.length} item${residual.length == 1 ? '' : 's'}',
+                        title: 'Re-check found ${residual.length} more item${residual.length == 1 ? '' : 's'}',
                         message: residual.map((r) => '${r.category.label}: ${r.maskedValue}').take(5).join('\n'),
                         color: AppColors.risk,
                         background: context.palette.riskBg,
-                        action: FilledButton.tonal(onPressed: () => _fixResidual(s), child: const Text('Redact these and re-check')),
+                        action: FilledButton.tonal(onPressed: () => _fixResidual(s), child: const Text('Black these out too')),
                       )
                     else
                       InfoBanner(
                         icon: Icons.verified_rounded,
-                        title: 'Residual scan passed',
+                        title: 'Re-check passed',
                         message: out.pixelScanPerformed
-                            ? 'Sanitized text and the redacted pixels (re-read with OCR) contain no unexpected sensitive items.'
-                            : (out.pixelScanNote ?? 'The sanitized text contains no unexpected sensitive items.'),
+                            ? 'The redacted copy was read again and no new personal details turned up.'
+                            : (out.pixelScanNote ?? 'The redacted text was checked again and nothing new turned up.'),
                         color: AppColors.safe,
                         background: context.palette.safeBg,
                       ),
@@ -183,15 +183,14 @@ class _ExportPageState extends State<ExportPage> {
                     ),
                     const SizedBox(height: 6),
                     Text(format.description, style: context.text.bodySmall),
-                    const SectionHeader('What gets removed'),
+                    const SectionHeader('Removed from this copy'),
                     SurfaceCard(
                       child: Column(
                         children: [
                           for (final c in [
-                            'Sensitive regions burned into pixels (not overlays)',
-                            'Photo metadata (EXIF, GPS, camera) stripped',
-                            if (s.document!.kind.label == 'PDF') 'Original PDF text layer, links and attachments dropped',
-                            'Your original file is never modified',
+                            'Marked areas, written into the pixels',
+                            'Photo location, camera and other metadata',
+                            if (s.document!.kind.label == 'PDF') 'The PDF\u2019s hidden text, links and attachments',
                           ])
                             Padding(
                               padding: const EdgeInsets.symmetric(vertical: 4),
@@ -222,8 +221,8 @@ class _ExportPageState extends State<ExportPage> {
                     const SizedBox(height: 10),
                     TextButton.icon(
                       onPressed: () => context.push(Routes.summary),
-                      icon: const Icon(Icons.auto_awesome_rounded),
-                      label: const Text('Get AI summary of the sanitized document'),
+                      icon: const Icon(Icons.notes_outlined),
+                      label: const Text('Summarize the redacted copy'),
                     ),
                   ],
                 ),

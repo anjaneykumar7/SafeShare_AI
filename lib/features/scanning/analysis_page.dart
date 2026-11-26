@@ -47,7 +47,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
             if (didPop) cubit.cancel();
           },
           child: Scaffold(
-            appBar: AppBar(title: Text(failed ? 'Analysis failed' : 'Analyzing…')),
+            appBar: AppBar(),
             body: SafeArea(
               child: SingleChildScrollView(
                 padding: const EdgeInsets.all(AppSpacing.page),
@@ -56,47 +56,23 @@ class _AnalysisPageState extends State<AnalysisPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const SizedBox(height: 12),
-                      Center(
-                        child: SizedBox(
-                          width: 150,
-                          height: 150,
-                          child: Stack(
-                            fit: StackFit.expand,
-                            children: [
-                              TweenAnimationBuilder<double>(
-                                tween: Tween(begin: 0, end: s.progress),
-                                duration: const Duration(milliseconds: 400),
-                                builder: (_, v, _) => CircularProgressIndicator(
-                                  value: failed || cancelled ? 0 : (v <= 0 ? null : v),
-                                  strokeWidth: 8,
-                                  strokeCap: StrokeCap.round,
-                                  backgroundColor: context.palette.tint,
-                                ),
-                              ),
-                              Center(
-                                child: Icon(
-                                  failed ? Icons.error_outline_rounded : Icons.description_outlined,
-                                  size: 58,
-                                  color: failed ? AppColors.risk : context.colors.primary,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                      const SizedBox(height: 20),
                       Text(
                         failed
                             ? 'Something went wrong'
                             : cancelled
-                                ? 'Analysis cancelled'
-                                : 'Scanning your document',
-                        textAlign: TextAlign.center,
+                                ? 'Stopped'
+                                : 'Checking ${s.document!.name}',
                         style: context.text.titleLarge,
                       ),
-                      const SizedBox(height: 6),
-                      Text(s.document!.name, textAlign: TextAlign.center, style: context.text.bodySmall),
+                      const SizedBox(height: 12),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: failed || cancelled ? 0 : (s.progress <= 0 ? null : s.progress),
+                          minHeight: 6,
+                          backgroundColor: context.palette.tint,
+                        ),
+                      ),
                       const SizedBox(height: 20),
                       for (final step in s.steps) _StepRow(step: step),
                       if (s.error != null) ...[
@@ -109,12 +85,14 @@ class _AnalysisPageState extends State<AnalysisPage> {
                         ),
                       ],
                       const SizedBox(height: 20),
-                      InfoBanner(
-                        icon: Icons.phonelink_lock_rounded,
-                        title: 'Processing on your device',
-                        message: 'Your file is analyzed locally and is not uploaded.',
-                        color: AppColors.safe,
-                        background: context.palette.safeBg,
+                      Row(
+                        children: [
+                          Icon(Icons.smartphone_outlined, size: 18, color: context.palette.muted),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text('Running on this phone. The file is not uploaded.', style: context.text.bodySmall),
+                          ),
+                        ],
                       ),
                       const SizedBox(height: 20),
                       if (failed || cancelled)
@@ -126,7 +104,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
                             context.pop();
                           },
                           icon: const Icon(Icons.close_rounded),
-                          label: const Text('Cancel'),
+                          label: const Text('Stop'),
                         ),
                     ],
                   ),

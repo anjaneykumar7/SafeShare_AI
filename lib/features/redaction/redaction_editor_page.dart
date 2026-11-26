@@ -181,7 +181,7 @@ class _RedactionEditorPageState extends State<RedactionEditorPage> {
                   child: Row(
                     children: [
                       _Tool(
-                        icon: Icons.auto_awesome_rounded,
+                        icon: Icons.notes_outlined,
                         label: 'Auto',
                         active: s.findings.isNotEmpty && s.selected.length == s.findings.length,
                         onTap: () => cubit.setAllSelected(true),
@@ -217,7 +217,7 @@ class _RedactionEditorPageState extends State<RedactionEditorPage> {
                   padding: const EdgeInsets.fromLTRB(AppSpacing.page, 10, AppSpacing.page, 12),
                   child: GradientButton(
                     label: 'Apply Redactions',
-                    icon: Icons.auto_fix_high_rounded,
+                    icon: Icons.format_color_fill_outlined,
                     onPressed: () => applyRedactionsAndContinue(context),
                   ),
                 ),

@@ -80,10 +80,10 @@ class LibraryPage extends StatelessWidget {
                   children: [
                     InfoBanner(
                       icon: Icons.lock_outline_rounded,
-                      title: 'Redacted copies only',
+                      title: 'Only redacted copies are kept here',
                       message: s.persistent
-                          ? 'Items are stored in this app\'s private storage, never in your gallery. Originals are never saved.'
-                          : 'On the web, saved items last for this browser session only. Originals are never saved.',
+                          ? 'They live in the app\u2019s private storage, not your gallery. Originals are never saved.'
+                          : 'On the web they last until you close the tab. Originals are never saved.',
                       color: AppColors.safe,
                       background: context.palette.safeBg,
                     ),

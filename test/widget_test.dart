@@ -12,7 +12,7 @@ void main() {
     expect(find.text('ShareLess'), findsWidgets);
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
-    expect(find.text('Welcome to ShareLess'), findsOneWidget);
+    expect(find.text('Hide personal details before you share'), findsOneWidget);
   });
 
   testWidgets('returning user lands on the home dashboard', (tester) async {
@@ -23,9 +23,9 @@ void main() {
     await tester.pumpWidget(AppScope(services: services, child: const ShareLessApp()));
     await tester.pump(const Duration(seconds: 2));
     await tester.pumpAndSettle();
-    expect(find.text('Scan or Upload Document'), findsOneWidget);
-    expect(find.text('Privacy Status'), findsOneWidget);
-    expect(find.text('Paste Text'), findsOneWidget);
+    expect(find.text('Check a file before you share it'), findsOneWidget);
+    expect(find.text('On this phone'), findsOneWidget);
+    expect(find.text('Paste text'), findsOneWidget);
     // Bottom navigation (PRD §6).
     for (final label in ['Home', 'History', 'Library', 'Privacy']) {
       expect(find.text(label), findsWidgets);

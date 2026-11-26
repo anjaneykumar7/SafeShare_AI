@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../ai/ai_models.dart';
 
-/// Gradient rounded-square logo with a shield, as in the prototype.
+/// Flat logo: a solid rounded square with a shield.
 class AppLogo extends StatelessWidget {
   const AppLogo({super.key, this.size = 44});
   final double size;
@@ -15,33 +15,16 @@ class AppLogo extends StatelessWidget {
       width: size,
       height: size,
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF7C4DFF), Color(0xFF5B2FB0)],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(size * 0.28),
-        boxShadow: [
-          BoxShadow(color: AppColors.primary.withValues(alpha: 0.28), blurRadius: size * 0.3, offset: Offset(0, size * 0.08)),
-        ],
+        color: AppColors.primary,
+        borderRadius: BorderRadius.circular(size * 0.24),
       ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          Icon(Icons.shield_rounded, color: Colors.white, size: size * 0.66),
-          Icon(Icons.shield_rounded, color: const Color(0xFFB39DFF), size: size * 0.36),
-          Positioned(
-            top: size * 0.32,
-            child: Icon(Icons.shield_rounded, color: const Color(0xFF7C4DFF), size: size * 0.2),
-          ),
-        ],
-      ),
+      child: Icon(Icons.shield_outlined, color: Colors.white, size: size * 0.58),
     );
   }
 }
 
 class BrandTitle extends StatelessWidget {
-  const BrandTitle({super.key, this.logoSize = 36, this.fontSize = 22});
+  const BrandTitle({super.key, this.logoSize = 28, this.fontSize = 19});
   final double logoSize;
   final double fontSize;
 
@@ -51,9 +34,9 @@ class BrandTitle extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         AppLogo(size: logoSize),
-        const SizedBox(width: 10),
+        const SizedBox(width: 8),
         Text('ShareLess',
-            style: context.text.titleLarge?.copyWith(fontSize: fontSize, fontWeight: FontWeight.w800)),
+            style: context.text.titleLarge?.copyWith(fontSize: fontSize, fontWeight: FontWeight.w700, letterSpacing: -0.3)),
       ],
     );
   }
@@ -125,20 +108,21 @@ class StatusPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
       decoration: BoxDecoration(
-        color: background ?? color.withValues(alpha: 0.12),
+        color: background ?? color.withValues(alpha: 0.1),
         borderRadius: BorderRadius.circular(AppRadii.chip),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          if (icon != null) ...[Icon(icon, size: 15, color: color), const SizedBox(width: 5)],
+          Container(width: 6, height: 6, decoration: BoxDecoration(color: color, shape: BoxShape.circle)),
+          const SizedBox(width: 6),
           Flexible(
             child: Text(
               label,
               overflow: TextOverflow.ellipsis,
-              style: context.text.labelMedium?.copyWith(color: color, fontWeight: FontWeight.w600),
+              style: context.text.labelSmall?.copyWith(color: context.palette.title, fontWeight: FontWeight.w500),
             ),
           ),
         ],
@@ -171,7 +155,7 @@ class RiskBadge extends StatelessWidget {
   }
 }
 
-/// Primary call-to-action with the prototype's purple gradient.
+/// Primary call-to-action: a solid, flat button.
 class GradientButton extends StatelessWidget {
   const GradientButton({
     super.key,
@@ -180,7 +164,7 @@ class GradientButton extends StatelessWidget {
     this.trailingIcon,
     this.onPressed,
     this.busy = false,
-    this.height = 54,
+    this.height = 50,
   });
 
   final String label;
@@ -193,58 +177,33 @@ class GradientButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final enabled = onPressed != null && !busy;
-    return Semantics(
-      button: true,
-      enabled: enabled,
-      label: label,
-      child: Opacity(
-        opacity: enabled || busy ? 1 : 0.5,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: AppColors.buttonGradient,
-            borderRadius: BorderRadius.circular(AppRadii.button),
-            boxShadow: enabled
-                ? [BoxShadow(color: AppColors.primary.withValues(alpha: 0.3), blurRadius: 14, offset: const Offset(0, 6))]
-                : null,
-          ),
-          child: Material(
-            color: Colors.transparent,
-            child: InkWell(
-              onTap: enabled ? onPressed : null,
-              borderRadius: BorderRadius.circular(AppRadii.button),
-              child: SizedBox(
-                height: height,
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      if (busy)
-                        const SizedBox(
-                          width: 20,
-                          height: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2.4, color: Colors.white),
-                        )
-                      else if (icon != null)
-                        Icon(icon, color: Colors.white, size: 22),
-                      if (busy || icon != null) const SizedBox(width: 10),
-                      Flexible(
-                        child: Text(
-                          label,
-                          overflow: TextOverflow.ellipsis,
-                          style: context.text.labelLarge?.copyWith(color: Colors.white, fontSize: 16),
-                        ),
-                      ),
-                      if (trailingIcon != null) ...[
-                        const SizedBox(width: 10),
-                        Icon(trailingIcon, color: Colors.white, size: 22),
-                      ],
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
+    return SizedBox(
+      height: height,
+      child: FilledButton(
+        onPressed: enabled ? onPressed : (busy ? () {} : null),
+        style: FilledButton.styleFrom(
+          backgroundColor: context.colors.primary,
+          foregroundColor: context.colors.onPrimary,
+          elevation: 0,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadii.button)),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (busy)
+              SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2.2, color: context.colors.onPrimary),
+              )
+            else if (icon != null)
+              Icon(icon, size: 20),
+            if (busy || icon != null) const SizedBox(width: 8),
+            Flexible(child: Text(label, overflow: TextOverflow.ellipsis, style: context.text.labelLarge?.copyWith(color: context.colors.onPrimary))),
+            if (trailingIcon != null) ...[const SizedBox(width: 8), Icon(trailingIcon, size: 20)],
+          ],
         ),
       ),
     );
@@ -266,15 +225,15 @@ class IconWell extends StatelessWidget {
       height: size,
       decoration: BoxDecoration(
         color: background ?? context.palette.tint,
-        borderRadius: BorderRadius.circular(size * 0.3),
+        borderRadius: BorderRadius.circular(size * 0.25),
       ),
-      child: Icon(icon, color: color ?? context.colors.primary, size: size * 0.52),
+      child: Icon(icon, color: color ?? context.palette.title, size: size * 0.5),
     );
   }
 }
 
 class SectionHeader extends StatelessWidget {
-  const SectionHeader(this.title, {super.key, this.trailing, this.padding = const EdgeInsets.fromLTRB(0, 20, 0, 10)});
+  const SectionHeader(this.title, {super.key, this.trailing, this.padding = const EdgeInsets.fromLTRB(0, 24, 0, 8)});
   final String title;
   final Widget? trailing;
   final EdgeInsetsGeometry padding;
@@ -285,7 +244,7 @@ class SectionHeader extends StatelessWidget {
       padding: padding,
       child: Row(
         children: [
-          Expanded(child: Text(title, style: context.text.titleMedium?.copyWith(fontSize: 18, fontWeight: FontWeight.w700))),
+          Expanded(child: Text(title, style: context.text.titleSmall?.copyWith(fontSize: 15, fontWeight: FontWeight.w600))),
           ?trailing,
         ],
       ),
@@ -336,36 +295,20 @@ class ProviderBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cloud = provider.mode == AiMode.cloud;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: cloud ? context.palette.tint : context.palette.safeBg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: cloud ? context.colors.primary.withValues(alpha: 0.25) : AppColors.safe.withValues(alpha: 0.3)),
-      ),
-      child: Row(
-        children: [
-          Icon(cloud ? Icons.cloud_outlined : Icons.smartphone_rounded,
-              color: cloud ? context.colors.primary : AppColors.safe),
-          const SizedBox(width: 10),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text('Generated ${cloud ? 'in the cloud' : 'on this device'} · ${provider.label}',
-                    style: context.text.labelMedium?.copyWith(color: cloud ? context.colors.primary : AppColors.safe)),
-                const SizedBox(height: 2),
-                Text(
-                  cloud
-                      ? 'Only the sanitized text you approved was sent.'
-                      : 'Nothing left this device.',
-                  style: context.text.bodySmall,
-                ),
-              ],
-            ),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Icon(cloud ? Icons.cloud_outlined : Icons.smartphone_outlined, size: 18, color: context.palette.muted),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            cloud
+                ? 'Made by ${provider.label} from the redacted text you approved.'
+                : 'Made on this phone by ${provider.label}. Nothing was uploaded.',
+            style: context.text.bodySmall,
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -381,23 +324,24 @@ class InfoBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = color ?? context.colors.primary;
+    final c = color ?? context.palette.muted;
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: background ?? context.palette.tint,
-        borderRadius: BorderRadius.circular(14),
+        color: context.palette.card,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+        border: Border.all(color: background == null ? context.palette.border : c.withValues(alpha: 0.35)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(icon, color: c, size: 22),
+          Icon(icon, color: c, size: 20),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: context.text.titleSmall?.copyWith(color: c)),
+                Text(title, style: context.text.titleSmall),
                 if (message != null) ...[
                   const SizedBox(height: 3),
                   Text(message!, style: context.text.bodySmall?.copyWith(color: context.palette.title.withValues(alpha: 0.8))),
