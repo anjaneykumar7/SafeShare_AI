@@ -69,6 +69,11 @@ class DetectionEngine {
     DetectionOptions options = const DetectionOptions(),
   }) {
     if (text.trim().isEmpty) return const [];
+    final source = text;
+    // Rules run on a copy where OCR digit look-alikes inside numbers are fixed
+    // (e.g. "500O04" -> "500004"). Same length, so offsets stay valid and
+    // reported values are always taken from the original text.
+    text = normalizeOcrDigits(text);
     final c = <_Candidate>[];
     _credentials(text, c, options);
     _jwt(text, c);
@@ -111,7 +116,7 @@ class DetectionEngine {
           confidence: accepted[i].confidence,
           start: accepted[i].start,
           end: accepted[i].end,
-          value: text.substring(accepted[i].start, accepted[i].end),
+          value: source.substring(accepted[i].start, accepted[i].end),
           source: accepted[i].source,
           pageIndex: pageIndex,
           checksumVerified: accepted[i].checksum,
@@ -749,6 +754,11 @@ class DetectionEngine {
     r'\b(?:motors|ltd|limited|pvt|private|inc|llc|bank|hospital|clinic|services|company|corp|store|traders|labs|enterprises|industries|solutions|technologies)\b',
     caseSensitive: false,
   );
+  static final _pinTail = RegExp(r'[A-Za-z]{4,}[A-Za-z .]*\s*[-–,.]?\s*[1-9]\d{2}\s?\d{3}\s*[.,]?\s*$');
+  static final _idLabelWords = RegExp(
+    r'\b(?:no|number|id|ref|order|txn|transaction|account|a/c|invoice|bill|amount|total|code|otp|pin\s*code\s*no)\b\.?',
+    caseSensitive: false,
+  );
   static final _pinOnlyLine = RegExp(r'^\s*[-–,.]?\s*(?:pin\s*(?:code)?\s*[:\-]?\s*)?[1-9]\d{2}\s?\d{3}\s*\.?\s*$', caseSensitive: false);
   static final _placeOfBirth = RegExp(r'\bplace\s+of\s+birth\b[ \t]*[:\-–]?[ \t]*\n?', caseSensitive: false);
 
@@ -774,7 +784,10 @@ class DetectionEngine {
       final hasPin = _pinCode.hasMatch(l);
       final hasPlace = _indianPlaces.any(lower.contains);
       final hasStreet = _streetWords.hasMatch(l) && RegExp(r'\d').hasMatch(l);
-      return (hasPin && hasPlace) || hasStreet || (hasPin && l.contains(',') && _streetWords.hasMatch(l));
+      // "State - 500004" at the end of a line is an address even when OCR
+      // misspells the place ("Telargana", "Andhra Pradash").
+      final pinTail = _pinTail.hasMatch(l) && !_idLabelWords.hasMatch(l) && !_addressStop.hasMatch(l);
+      return (hasPin && hasPlace) || hasStreet || pinTail || (hasPin && l.contains(',') && _streetWords.hasMatch(l));
     }
 
     /// A line that can be part of a multi-line address block (used only when
@@ -882,14 +895,21 @@ class DetectionEngine {
   // ---------------------------------------------------------------------------
 
   static final _enrolmentId = RegExp(
-    r'\b(?:enrol?l?ment|eid)\s*(?:no|number|id)?\.?\s*[:\-]?\s*(\d{4}\s*/\s*\d{5}\s*/\s*\d{5})',
+    r'\b(?:enrol?l?ment|eid)\s*(?:no|number|id)?\.?\s*[:\-]?\s*(\d[\d ]{2,5}\s*/\s*[\d ]{4,7}\s*/\s*[\d ]{4,7}\d)',
     caseSensitive: false,
   );
+
+  /// EID groups are 4/5/5 digits; OCR sometimes inserts spaces inside them.
+  static bool _eidShape(String v) {
+    final parts = v.split('/').map((p) => p.replaceAll(' ', '')).toList();
+    return parts.length == 3 && parts[0].length == 4 && parts[1].length == 5 && parts[2].length == 5;
+  }
   static final _bareEnrolmentId = RegExp(r'(?<![\d/])\d{4}/\d{5}/\d{5}(?![\d/])');
   static final _vid = RegExp(r'\b(?:vid|virtual\s*id)\b\s*(?:no\.?|number)?\s*[:\-]?\s*(\d{4}\s?\d{4}\s?\d{4}\s?\d{4})', caseSensitive: false);
 
   static void _aadhaarIds(String text, List<_Candidate> out) {
     for (final m in _enrolmentId.allMatches(text)) {
+      if (!_eidShape(m.group(1)!)) continue;
       _addGroup(out, m, 1, SensitiveCategory.aadhaar, 0.93,
           severity: Severity.high, source: DetectionSource.contextRule, reason: 'Aadhaar enrolment ID (EID)');
     }
@@ -1076,6 +1096,22 @@ int mrzCheckDigit(String input) {
     sum += v * weights[i % 3];
   }
   return sum % 10;
+}
+
+/// Replaces OCR look-alikes (O/o -> 0, I/l/| -> 1) inside number-like runs
+/// that contain at least three real digits and are not part of a word
+/// (so PAN letters such as "ABCPL1234F" are untouched). Length-preserving.
+String normalizeOcrDigits(String text) {
+  return text.replaceAllMapped(
+    RegExp(r'(?<![A-Za-z])[0-9OoIl|][0-9OoIl|\-/ ]{2,}[0-9OoIl|](?![A-Za-z])'),
+    (m) {
+      final run = m.group(0)!;
+      final digits = RegExp(r'[0-9]').allMatches(run).length;
+      final lookalikes = RegExp(r'[OoIl|]').allMatches(run).length;
+      if (digits < 3 || lookalikes == 0 || lookalikes > digits ~/ 2) return run;
+      return run.replaceAll(RegExp('[Oo]'), '0').replaceAll(RegExp(r'[Il|]'), '1');
+    },
+  );
 }
 
 /// IBAN mod-97 validation.

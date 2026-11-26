@@ -493,10 +493,49 @@ void main() {
       expect(found.any((f) => f.category == SensitiveCategory.phone), isTrue);
     });
 
+    test('OCR-misspelt state still anchors the address (real Tesseract output)', () {
+      // Exact text Tesseract read from a synthetic small-print letter.
+      const ocr = 'Enrolment No.: 1234/56 789/01234\nTo\nRavi Kumar Reddy\nS/O Venkat Reddy\n8-2-293/A\n'
+          'Jubilee Hills Road\nBanjaracolbony\nHyderabad\nTelargana - 500033\nYour Aadhaar No.:';
+      final found = engine.detect(ocr);
+      final a = found.singleWhere((f) => f.category == SensitiveCategory.address);
+      expect(a.value, startsWith('8-2-293/A'));
+      expect(a.value, endsWith('Telargana - 500033'));
+      expect(found.any((f) => f.category == SensitiveCategory.aadhaar && f.value == '1234/56 789/01234'), isTrue);
+      expect(found.where((f) => f.category == SensitiveCategory.personalName).map((f) => f.value),
+          containsAll(['Ravi Kumar Reddy', 'Venkat Reddy']));
+    });
+
+    test('order or reference numbers ending a line are not addresses', () {
+      expect(engine.detect('Order number 560034').where((f) => f.category == SensitiveCategory.address), isEmpty);
+      expect(engine.detect('Txn ref 411001').where((f) => f.category == SensitiveCategory.address), isEmpty);
+    });
+
     test('address block stops at a business name and at labels', () {
       final found = engine.detect('RoadGear Motors\n12 Service Lane, Pune 411001\nInvoice No: INV-1');
       final a = found.singleWhere((f) => f.category == SensitiveCategory.address);
       expect(a.value, '12 Service Lane, Pune 411001');
+    });
+  });
+
+  group('OCR digit look-alikes', () {
+    test('O and l inside numbers are read as digits', () {
+      expect(normalizeOcrDigits('Telangana - 5000O3'), 'Telangana - 500003');
+      expect(normalizeOcrDigits('Mobile: 98765 4321O'), 'Mobile: 98765 43210');
+      expect(normalizeOcrDigits('2345 6789 Ol24'), '2345 6789 0124');
+    });
+
+    test('words and PAN letters are untouched', () {
+      expect(normalizeOcrDigits('Hello World 2026'), 'Hello World 2026');
+      expect(normalizeOcrDigits('PAN ABCPL1234F'), 'PAN ABCPL1234F');
+      expect(normalizeOcrDigits('Illinois'), 'Illinois');
+    });
+
+    test('misread PIN still anchors the address; values keep the original text', () {
+      final found = engine.detect('S/O Venkat Reddy\n8-2-293/A\nBanjara colony\nHyderabad\nTelangana - 5000O3');
+      final a = found.singleWhere((f) => f.category == SensitiveCategory.address);
+      expect(a.value, endsWith('Telangana - 5000O3'));
+      expect(a.value, startsWith('8-2-293/A'));
     });
   });
 
