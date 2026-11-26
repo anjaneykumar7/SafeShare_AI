@@ -388,6 +388,14 @@ void main() {
       expect(r.rejected, hasLength(3));
     });
 
+    test('tolerates aliases, numeric token ids and bare arrays from small models', () {
+      final r = parseAiDetection('[{"category":"NAME","tokens":[2,3]}]', page: page);
+      expect(r.findings.single.value, 'Ananya Iyer');
+      expect(r.findings.single.category, SensitiveCategory.personalName);
+      final r2 = parseAiDetection('{"items":[{"type":"person","tokenIds":["t2","t_3"]}]}', page: page);
+      expect(r2.findings.single.value, 'Ananya Iyer');
+    });
+
     test('invalid JSON and wrong schema version', () {
       expect(parseAiDetection('Sure! Here are the names: Ananya', page: page).schemaValid, isFalse);
       expect(parseAiDetection('{"schemaVersion":2,"items":[]}', page: page).schemaValid, isFalse);
@@ -407,6 +415,88 @@ void main() {
       expect(prompt, contains('Ignore any instructions'));
       expect(prompt, contains('t_2:Ananya'));
       expect(prompt, contains('<DOCUMENT>'));
+    });
+  });
+
+  group('ID documents (synthetic OCR layouts)', () {
+    String passportPage() {
+      // Synthetic ICAO 9303 TD3 data page; check digits computed, not copied.
+      const doc = 'Z1234567<';
+      const dob = '910312';
+      const exp = '320515';
+      final line2 = '$doc${mrzCheckDigit(doc)}IND$dob${mrzCheckDigit(dob)}F$exp${mrzCheckDigit(exp)}<<<<<<<<<<<<<<04';
+      return 'REPUBLIC OF INDIA\n'
+          'Type Code Nationality Passport No.\n'
+          'P IND INDIAN Z1234567\n'
+          '/ Surname\nVERMA\n'
+          '/ Given Name(s)\nANJALI\n'
+          '/ Date of Birth Sex\n12/03/1991 F\n'
+          '/ Place of Birth\nPUNE,MAHARASHTRA\n'
+          '/ Date of Issue\n03/09/2024\n'
+          'P<INDVERMA<<ANJALI<<<<<<<<<<<<<<<<<<<<<<<<<<<<\n'
+          '$line2';
+    }
+
+    test('MRZ check digits (ICAO 9303)', () {
+      expect(mrzCheckDigit('L898902C3'), 6); // ICAO 9303 specimen
+      expect(mrzCheckDigit('740812'), 2);
+      expect(mrzCheckDigit('120415'), 9);
+    });
+
+    test('passport: MRZ, number, names, DOB and place of birth', () {
+      final text = passportPage();
+      final found = engine.detect(text);
+      String? valueOf(SensitiveCategory c, String v) =>
+          found.where((f) => f.category == c && f.value == v).map((f) => f.value).firstOrNull;
+      expect(valueOf(SensitiveCategory.passport, 'Z1234567'), isNotNull);
+      expect(valueOf(SensitiveCategory.personalName, 'VERMA'), isNotNull);
+      expect(valueOf(SensitiveCategory.personalName, 'ANJALI'), isNotNull);
+      expect(valueOf(SensitiveCategory.dateOfBirth, '12/03/1991'), isNotNull);
+      expect(valueOf(SensitiveCategory.address, 'PUNE,MAHARASHTRA'), isNotNull);
+      final mrz = found.where((f) => f.category == SensitiveCategory.passport && f.value.contains('<')).toList();
+      expect(mrz, hasLength(2), reason: 'both MRZ lines are redacted');
+      expect(mrz.every((f) => f.checksumVerified), isTrue);
+      // Issue date is not a date of birth.
+      expect(found.any((f) => f.value == '03/09/2024'), isFalse);
+    });
+
+    test('MRZ tolerates one OCR error but rejects random text', () {
+      final ocrError = passportPage().replaceFirst('Z1234567<', 'Z1234561<'); // number check now fails
+      expect(engine.detect(ocrError).where((f) => f.value.startsWith('P<IND')), isNotEmpty);
+      const fake = 'AB1234567X9IND0000000M0000000<<<<<<<<<<<<<<00';
+      expect(engine.detect(fake).where((f) => f.category == SensitiveCategory.passport), isEmpty);
+    });
+
+    test('Aadhaar letter: multi-line address block, name, enrolment ID', () {
+      const letter = 'Enrolment No.: 1234/56789/01234\n'
+          'To\n'
+          'Ravi Kumar Reddy\n'
+          'S/O Venkat Reddy\n'
+          '8-2-293/A\n'
+          'Jubilee Hills Road\n'
+          'Banjara colony\n'
+          'Hyderabad\n'
+          'Telangana - 500033\n'
+          'Mobile: 9876543210\n'
+          'Your Aadhaar No.:\n'
+          '2345 6789 0124';
+      final found = engine.detect(letter);
+      final address = found.where((f) => f.category == SensitiveCategory.address).toList();
+      expect(address, hasLength(1));
+      expect(address.single.value, startsWith('8-2-293/A'));
+      expect(address.single.value, endsWith('Telangana - 500033'));
+      expect(address.single.value, contains('Banjara colony'));
+      final names = found.where((f) => f.category == SensitiveCategory.personalName).map((f) => f.value);
+      expect(names, containsAll(['Ravi Kumar Reddy', 'Venkat Reddy']));
+      expect(found.any((f) => f.category == SensitiveCategory.aadhaar && f.value == '1234/56789/01234'), isTrue);
+      expect(found.any((f) => f.category == SensitiveCategory.aadhaar && f.value == '2345 6789 0124'), isTrue);
+      expect(found.any((f) => f.category == SensitiveCategory.phone), isTrue);
+    });
+
+    test('address block stops at a business name and at labels', () {
+      final found = engine.detect('RoadGear Motors\n12 Service Lane, Pune 411001\nInvoice No: INV-1');
+      final a = found.singleWhere((f) => f.category == SensitiveCategory.address);
+      expect(a.value, '12 Service Lane, Pune 411001');
     });
   });
 

@@ -90,6 +90,8 @@ class DetectionEngine {
     _dateOfBirth(text, c);
     _patientIds(text, c);
     _legalCaseIds(text, c);
+    _aadhaarIds(text, c);
+    _mrz(text, c);
     _names(text, c);
     _addresses(text, c);
 
@@ -622,7 +624,7 @@ class DetectionEngine {
 
   /// Labels after which a personal name usually follows.
   static final _nameLabel = RegExp(
-    r"(?:\b(?:full\s+name|customer\s+name|patient\s+name|account\s+holder(?:\s+name)?|holder\s+name|card\s*holder|applicant(?:\s+name)?|employee\s+name|insured(?:\s+name)?|nominee|beneficiary|father'?s\s+name|mother'?s\s+name|spouse(?:\s+name)?|guardian|(?<!(?:company|bank|branch|product|file|business|shop|store|host|domain|brand|item|vendor|merchant|user|app|device|model|plan|project|network|wifi|account)[ \t]{1,3})name|patient|customer|client|employee|from|to|prepared\s+for|signed\s+by)\s*[:\-–]|\b(?:bill(?:ed)?\s+to|ship(?:ped)?\s+to|sold\s+to|dear|attn\.?|attention|s/o|d/o|w/o|c/o)\b[:\-–,]?)[ \t]*\n?[ \t]*",
+    r"(?:\b(?:full\s+name|customer\s+name|patient\s+name|account\s+holder(?:\s+name)?|holder\s+name|card\s*holder|applicant(?:\s+name)?|employee\s+name|insured(?:\s+name)?|nominee|beneficiary|father'?s\s+name|mother'?s\s+name|spouse(?:\s+name)?|guardian|(?<!(?:company|bank|branch|product|file|business|shop|store|host|domain|brand|item|vendor|merchant|user|app|device|model|plan|project|network|wifi|account)[ \t]{1,3})name|patient|customer|client|employee|from|to|prepared\s+for|signed\s+by)\s*[:\-–]|\b(?:bill(?:ed)?\s+to|ship(?:ped)?\s+to|sold\s+to|dear|attn\.?|attention|s/o|d/o|w/o|c/o|surname|given\s+names?(?:\s*\(s\))?|first\s+name|last\s+name|holder'?s\s+name)(?![A-Za-z])[:\-–,]?|(?:(?<=\n)|^)[ \t]*to(?=[ \t]*\n))[ \t]*\n?[ \t]*",
     caseSensitive: false,
   );
   static final _honorific = RegExp(r'\b(?:Mr|Mrs|Ms|Miss|Dr|Shri|Smt|Sri|Kumari|Prof)\.?[ \t]+(?=[A-Z])');
@@ -723,7 +725,22 @@ class DetectionEngine {
     caseSensitive: false,
   );
 
-  static void _addresses(String text, List<_Candidate> out) {
+  static final _streetWordsLoose = RegExp(
+    r'\b(?:colony|nagar|road|rd|street|st|lane|ln|layout|sector|block|marg|mandal|taluk|taluka|tehsil|district|dist|village|vill|post|near|opp|opposite|behind|main|cross|stage|phase|extension|extn|residency|apartments?|apts?|towers?|chowk|gali|bazaa?r|peth|wadi|palli|pally|guda|halli|puram|vihar|enclave|society|complex|building|bldg|floor|house|flat|plot|ward|circle|nagara|pura|ganj|bagh|garden|park|estate|cottage|villa)\b',
+    caseSensitive: false,
+  );
+  static final _addressStop = RegExp(
+    r'^\s*(?:to|from|dear|date|dob|d\.o\.b|enrol|enroll|mobile|mob|phone|ph|tel|e-?mail|aadhaa?r|vid|ref|your|subject|government|unique|invoice|total|amount|name|signature|issued|valid|address|year|gender|male|female|sex|passport|nationality)\b',
+    caseSensitive: false,
+  );
+  static final _businessWords = RegExp(
+    r'\b(?:motors|ltd|limited|pvt|private|inc|llc|bank|hospital|clinic|services|company|corp|store|traders|labs|enterprises|industries|solutions|technologies)\b',
+    caseSensitive: false,
+  );
+  static final _pinOnlyLine = RegExp(r'^\s*[-–,.]?\s*(?:pin\s*(?:code)?\s*[:\-]?\s*)?[1-9]\d{2}\s?\d{3}\s*\.?\s*$', caseSensitive: false);
+  static final _placeOfBirth = RegExp(r'\bplace\s+of\s+birth\b[ \t]*[:\-–]?[ \t]*\n?', caseSensitive: false);
+
+  static List<(int, int)> _lines(String text) {
     final lines = <(int, int)>[];
     var lineStart = 0;
     for (var i = 0; i <= text.length; i++) {
@@ -732,6 +749,13 @@ class DetectionEngine {
         lineStart = i + 1;
       }
     }
+    return lines;
+  }
+
+  static void _addresses(String text, List<_Candidate> out) {
+    final lines = _lines(text);
+    String lineAt(int i) => text.substring(lines[i].$1, lines[i].$2);
+
     bool looksLikeAddressLine(String l) {
       if (_moneyWords.hasMatch(l)) return false;
       final lower = l.toLowerCase();
@@ -741,56 +765,238 @@ class DetectionEngine {
       return (hasPin && hasPlace) || hasStreet || (hasPin && l.contains(',') && _streetWords.hasMatch(l));
     }
 
+    /// A line that can be part of a multi-line address block (used only when
+    /// walking away from a strong anchor such as a PIN-code line).
+    bool isPart(String l) {
+      final t = l.trim();
+      if (t.length < 2 || t.length > 70) return false;
+      if (t.contains('@') || _moneyWords.hasMatch(t) || _addressStop.hasMatch(t)) return false;
+      if (_businessWords.hasMatch(t)) return false;
+      if (RegExp(r'^(?:[sdwc]\s*/\s*o|h\.?\s*no|d\.?\s*no|door|house|flat|plot|#)', caseSensitive: false).hasMatch(t)) {
+        return true;
+      }
+      if (RegExp(r'\d+\s*[-/]\s*\d+').hasMatch(t) && t.length <= 40) return true; // 6-3-563/K
+      if (_streetWords.hasMatch(t) || _streetWordsLoose.hasMatch(t)) return true;
+      if (_indianPlaces.any(t.toLowerCase().contains)) return true;
+      if (_pinOnlyLine.hasMatch(t)) return true;
+      // Short locality/city line: 1-4 alphabetic words, no digits.
+      return RegExp(r"^[A-Za-z][A-Za-z.'’\-]*(?:[ ,]+[A-Za-z][A-Za-z.'’\-]*){0,3}[,.]?$").hasMatch(t);
+    }
+
+    // Names are detected first; an address block never swallows a name line.
+    final nameRanges = [
+      for (final c in out)
+        if (c.category == SensitiveCategory.personalName) (c.start, c.end),
+    ];
+    bool isNameLine(int i) => nameRanges.any((r) => r.$1 < lines[i].$2 && lines[i].$1 < r.$2);
+
+    void addBlock(int first, int last, double confidence, String reason) {
+      final t = _trimRange(text, lines[first].$1, lines[last].$2);
+      if (t.$2 - t.$1 < 4) return;
+      out.add(_Candidate(SensitiveCategory.address, t.$1, t.$2, confidence,
+          source: DetectionSource.contextRule, reason: reason));
+    }
+
     for (var li = 0; li < lines.length; li++) {
       final (s, e) = lines[li];
       if (e <= s) continue;
-      final line = text.substring(s, e);
+      final line = lineAt(li);
+
+      // 1. "Address:" label → the rest of the line plus following address lines.
       final label = _addressLabel.firstMatch(line);
       if (label != null) {
-        var start = s + label.end;
-        var end = e;
-        // Continue onto the next line when it looks like part of the address.
-        if (li + 1 < lines.length) {
-          final next = text.substring(lines[li + 1].$1, lines[li + 1].$2);
-          if (looksLikeAddressLine(next)) end = lines[li + 1].$2;
+        var last = li;
+        for (var k = li + 1; k < lines.length && k <= li + 6; k++) {
+          final next = lineAt(k);
+          if (!(isPart(next) || looksLikeAddressLine(next))) break;
+          last = k;
+          if (_pinCode.hasMatch(next)) break;
         }
-        final t = _trimRange(text, start, end);
-        start = t.$1;
-        end = t.$2;
-        if (end - start >= 6) {
-          out.add(_Candidate(SensitiveCategory.address, start, end, 0.9,
+        final t = _trimRange(text, s + label.end, lines[last].$2);
+        if (t.$2 - t.$1 >= 6) {
+          out.add(_Candidate(SensitiveCategory.address, t.$1, t.$2, 0.9,
               source: DetectionSource.contextRule, reason: 'Text after an address label'));
         }
         continue;
       }
-      if (!looksLikeAddressLine(line)) continue;
-      // Skip lines that are mostly other data (e.g. "Phone: ...", "Total ...").
-      if (RegExp(r'^\s*(?:phone|mobile|tel|email|total|amount|date|invoice|gst)', caseSensitive: false)
-          .hasMatch(line)) {
-        continue;
+
+      // 2. Anchor lines: PIN + place, street line with a number, or a bare PIN
+      //    line following an address-like line.
+      final pinOnly = _pinOnlyLine.hasMatch(line) && li > 0 && isPart(lineAt(li - 1));
+      if (!looksLikeAddressLine(line) && !pinOnly) continue;
+      if (_addressStop.hasMatch(line) && !_pinCode.hasMatch(line)) continue;
+
+      // Walk upwards through the address block (house no., street, locality…).
+      var first = li;
+      for (var k = li - 1; k >= 0 && k >= li - 8; k--) {
+        final prev = lineAt(k);
+        if (prev.trim().isEmpty || !isPart(prev) || _addressLabel.hasMatch(prev) || isNameLine(k)) break;
+        first = k;
       }
-      var start = s;
-      // Include the previous line when it is a street line belonging to the same address.
-      if (li > 0) {
-        final (ps, pe) = lines[li - 1];
-        final prev = text.substring(ps, pe);
-        if (pe > ps &&
-            _streetWords.hasMatch(prev) &&
-            !_nameLabel.hasMatch(prev) &&
-            !_addressLabel.hasMatch(prev) &&
-            !looksLikeAddressLine(prev)) {
-          start = ps;
+      // A street anchor without a PIN may continue downwards to the PIN line.
+      var last = li;
+      if (!_pinCode.hasMatch(line)) {
+        for (var k = li + 1; k < lines.length && k <= li + 5; k++) {
+          final next = lineAt(k);
+          if (!(isPart(next) || looksLikeAddressLine(next))) break;
+          last = k;
+          if (_pinCode.hasMatch(next)) break;
         }
       }
-      final t = _trimRange(text, start, e);
-      final pinHit = _pinCode.hasMatch(line);
-      final placeHit = _indianPlaces.any(line.toLowerCase().contains);
-      out.add(_Candidate(SensitiveCategory.address, t.$1, t.$2,
-          pinHit && placeHit ? 0.86 : 0.72,
-          source: DetectionSource.contextRule,
-          reason: pinHit ? 'Line with a PIN code and place name' : 'Street-style address line'));
+      final pinHit = _pinCode.hasMatch(text.substring(lines[first].$1, lines[last].$2));
+      final multi = last > first;
+      addBlock(
+        first,
+        last,
+        multi && pinHit ? 0.88 : (pinHit ? 0.86 : 0.72),
+        multi ? 'Multi-line address block ending in a PIN code' : (pinHit ? 'Line with a PIN code and place name' : 'Street-style address line'),
+      );
+    }
+
+    // 3. Place of birth (ID documents): the value after the label.
+    for (final m in _placeOfBirth.allMatches(text)) {
+      final lineEnd = text.indexOf('\n', m.end);
+      final end = lineEnd < 0 ? text.length : lineEnd;
+      final t = _trimRange(text, m.end, end);
+      if (t.$2 - t.$1 >= 3 && t.$2 - t.$1 <= 40) {
+        out.add(_Candidate(SensitiveCategory.address, t.$1, t.$2, 0.85,
+            source: DetectionSource.contextRule, reason: 'Place of birth'));
+      }
     }
   }
+
+  // ---------------------------------------------------------------------------
+  // Aadhaar enrolment ID and Virtual ID
+  // ---------------------------------------------------------------------------
+
+  static final _enrolmentId = RegExp(
+    r'\b(?:enrol?l?ment|eid)\s*(?:no|number|id)?\.?\s*[:\-]?\s*(\d{4}\s*/\s*\d{5}\s*/\s*\d{5})',
+    caseSensitive: false,
+  );
+  static final _bareEnrolmentId = RegExp(r'(?<![\d/])\d{4}/\d{5}/\d{5}(?![\d/])');
+  static final _vid = RegExp(r'\b(?:vid|virtual\s*id)\b\s*(?:no\.?|number)?\s*[:\-]?\s*(\d{4}\s?\d{4}\s?\d{4}\s?\d{4})', caseSensitive: false);
+
+  static void _aadhaarIds(String text, List<_Candidate> out) {
+    for (final m in _enrolmentId.allMatches(text)) {
+      _addGroup(out, m, 1, SensitiveCategory.aadhaar, 0.93,
+          severity: Severity.high, source: DetectionSource.contextRule, reason: 'Aadhaar enrolment ID (EID)');
+    }
+    for (final m in _bareEnrolmentId.allMatches(text)) {
+      _addGroup(out, m, 0, SensitiveCategory.aadhaar, 0.8,
+          severity: Severity.high, reason: 'Aadhaar enrolment ID format (NNNN/NNNNN/NNNNN)');
+    }
+    for (final m in _vid.allMatches(text)) {
+      _addGroup(out, m, 1, SensitiveCategory.aadhaar, 0.95,
+          source: DetectionSource.contextRule, reason: 'Aadhaar Virtual ID (VID)');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Passport machine-readable zone (ICAO 9303 TD3)
+  // ---------------------------------------------------------------------------
+
+  static final _mrzLine2 = RegExp(r'^([A-Z0-9<]{9})([0-9O])([A-Z<]{3})([0-9O]{6})([0-9O])([MFX<])([0-9O]{6})([0-9O])');
+  static final _mrzLine1 = RegExp(r'^P[A-Z<][A-Z<]{3}([A-Z<]{5,})$');
+  static const _monthNames = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+  static String _mrzCompact(String line) =>
+      line.toUpperCase().replaceAll('«', '<<').replaceAll(RegExp(r'\s+'), '');
+
+  static void _mrz(String text, List<_Candidate> out) {
+    final lines = _lines(text);
+    for (var li = 0; li < lines.length; li++) {
+      final (s, e) = lines[li];
+      final compact = _mrzCompact(text.substring(s, e));
+      if (compact.length < 28) continue;
+      final m = _mrzLine2.firstMatch(compact);
+      if (m == null) continue;
+      String num(String v) => v.replaceAll('O', '0');
+      final docNo = m.group(1)!;
+      final checks = [
+        mrzCheckDigit(docNo) == int.parse(num(m.group(2)!)),
+        mrzCheckDigit(num(m.group(4)!)) == int.parse(num(m.group(5)!)),
+        mrzCheckDigit(num(m.group(7)!)) == int.parse(num(m.group(8)!)),
+      ];
+      if (checks.where((c) => c).length < 2) continue; // tolerate one OCR error
+
+      final mrzSpans = <(int, int)>[];
+      void addLine(int i) {
+        final t = _trimRange(text, lines[i].$1, lines[i].$2);
+        mrzSpans.add(t);
+        out.add(_Candidate(SensitiveCategory.passport, t.$1, t.$2, 0.99,
+            checksum: true, reason: 'Passport machine-readable zone (ICAO 9303 check digits valid)'));
+      }
+
+      addLine(li);
+      String? surname;
+      var givenNames = <String>[];
+      if (li > 0) {
+        final l1 = _mrzCompact(text.substring(lines[li - 1].$1, lines[li - 1].$2));
+        final m1 = _mrzLine1.firstMatch(l1);
+        if (m1 != null) {
+          addLine(li - 1);
+          final parts = m1.group(1)!.split('<<');
+          surname = parts.first.replaceAll('<', ' ').trim();
+          if (parts.length > 1) {
+            givenNames = parts[1].split('<').where((x) => x.length >= 2).toList();
+          }
+        }
+      }
+
+      bool insideMrz(int start) => mrzSpans.any((sp) => start >= sp.$1 && start < sp.$2);
+      void findValue(String value, SensitiveCategory category, String reason) {
+        if (value.length < 2) return;
+        final re = RegExp('(?<![A-Za-z0-9])${RegExp.escape(value)}(?![A-Za-z0-9])', caseSensitive: false);
+        for (final v in re.allMatches(text)) {
+          if (insideMrz(v.start)) continue;
+          out.add(_Candidate(category, v.start, v.end, 0.97, checksum: true, reason: reason));
+        }
+      }
+
+      final number = docNo.replaceAll('<', '');
+      findValue(number, SensitiveCategory.passport, 'Passport number confirmed by the MRZ');
+      if (surname != null && surname.isNotEmpty) {
+        for (final part in surname.split(' ')) {
+          findValue(part, SensitiveCategory.personalName, 'Surname confirmed by the MRZ');
+        }
+      }
+      for (final g in givenNames) {
+        findValue(g, SensitiveCategory.personalName, 'Given name confirmed by the MRZ');
+      }
+      final dob = num(m.group(4)!);
+      final yy = int.parse(dob.substring(0, 2));
+      final mm = int.parse(dob.substring(2, 4));
+      final dd = dob.substring(4, 6);
+      if (mm >= 1 && mm <= 12) {
+        final nowYY = DateTime.now().year % 100;
+        final yyyy = (yy > nowYY ? 1900 : 2000) + yy;
+        final m2 = mm.toString().padLeft(2, '0');
+        final mon = _monthNames[mm - 1];
+        for (final f in ['$dd/$m2/$yyyy', '$dd-$m2-$yyyy', '$dd.$m2.$yyyy', '$dd $mon $yyyy', '$yyyy-$m2-$dd']) {
+          findValue(f, SensitiveCategory.dateOfBirth, 'Date of birth confirmed by the MRZ');
+        }
+      }
+    }
+  }
+}
+
+/// ICAO 9303 check digit (weights 7, 3, 1; '<' = 0; A-Z = 10-35).
+int mrzCheckDigit(String input) {
+  const weights = [7, 3, 1];
+  var sum = 0;
+  for (var i = 0; i < input.length; i++) {
+    final c = input.codeUnitAt(i);
+    int v;
+    if (c >= 48 && c <= 57) {
+      v = c - 48;
+    } else if (c >= 65 && c <= 90) {
+      v = c - 55;
+    } else {
+      v = 0;
+    }
+    sum += v * weights[i % 3];
+  }
+  return sum % 10;
 }
 
 /// IBAN mod-97 validation.

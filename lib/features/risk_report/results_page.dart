@@ -218,7 +218,9 @@ class _EngineLine extends StatelessWidget {
       (
         Icons.memory_rounded,
         ai != null
-            ? 'Contextual AI: ${ai.label} (on-device)'
+            ? 'Contextual AI: ${ai.label} (on-device) · '
+                '${state.findings.where((f) => f.source == DetectionSource.onDeviceAi).length} added'
+                '${state.aiRejected > 0 ? ', ${state.aiRejected} unverifiable rejected' : ''}'
             : 'Contextual AI: not used${state.contextualNote != null ? ' (${state.contextualNote})' : ''}'
       ),
       (Icons.timer_outlined, 'Analyzed locally in ${(state.analysisMs / 1000).toStringAsFixed(1)} s'),
