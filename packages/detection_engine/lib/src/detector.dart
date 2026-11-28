@@ -124,6 +124,7 @@ class DetectionEngine {
     _passport(text, c);
     _drivingLicence(text, c);
     _voterId(text, c);
+    _abha(text, c);
     _ifsc(text, c);
     _bankAccounts(text, c);
     _phones(text, c);
@@ -559,6 +560,31 @@ class DetectionEngine {
     }
   }
 
+  /// ABHA (Ayushman Bharat Health Account): a 14-digit number printed as
+  /// 91-1234-5678-9012, and an ABHA address such as name@abdm, which often
+  /// is the number itself.
+  static final _abhaNumberRe = RegExp(r'(?<![\d-])\d{2}([- ]?)\d{4}\1\d{4}\1\d{4}(?![\d-])');
+  static final _abhaAddressRe = RegExp(r'(?<![A-Za-z0-9._@\-])[A-Za-z0-9][A-Za-z0-9._]{0,63}@(?:abdm|sbx|ndhm)(?![A-Za-z0-9.@\-])', caseSensitive: false);
+  static final _abhaContext = RegExp(r'(?:abha|abdm|ayushman|health\s*(?:id|account)|आभा)');
+  static final _abhaDocCue = RegExp(r'\babha\b|ayushman\s+bharat|\babdm\b|health\s+account|आभा', caseSensitive: false);
+
+  static void _abha(String text, List<_Candidate> out) {
+    for (final m in _abhaAddressRe.allMatches(text)) {
+      _addGroup(out, m, 0, SensitiveCategory.abha, 0.97, reason: 'ABHA address (@abdm)');
+    }
+    final onAbhaDoc = _abhaDocCue.hasMatch(text);
+    for (final m in _abhaNumberRe.allMatches(text)) {
+      final dashed = m.group(1) == '-';
+      if (_hasContext(text, m.start, _abhaContext, window: 60)) {
+        _addGroup(out, m, 0, SensitiveCategory.abha, 0.95,
+            source: DetectionSource.contextRule, reason: 'ABHA number near its label');
+      } else if (onAbhaDoc || dashed) {
+        _addGroup(out, m, 0, SensitiveCategory.abha, dashed ? 0.88 : 0.8,
+            reason: 'ABHA number format (14 digits, 2-4-4-4)');
+      }
+    }
+  }
+
   static final _ifscRe = RegExp(r'(?<![A-Z0-9])[A-Z]{4}0[A-Z0-9]{6}(?![A-Z0-9])');
 
   static void _ifsc(String text, List<_Candidate> out) {
@@ -713,7 +739,7 @@ class DetectionEngine {
 
   /// Labels after which a personal name usually follows.
   static final _nameLabel = RegExp(
-    r"(?:\b(?:full\s+name|customer\s+name|patient\s+name|account\s+holder(?:\s+name)?|holder\s+name|card\s*holder|applicant(?:\s+name)?|employee\s+name|insured(?:\s+name)?|nominee|beneficiary|father'?s\s+name|mother'?s\s+name|spouse(?:\s+name)?|guardian|(?<!(?:company|bank|branch|product|file|business|shop|store|host|domain|brand|item|vendor|merchant|user|app|device|model|plan|project|network|wifi|account|part|polling|station|school|college|village|place|street|scheme|policy|course|event)[ \t]{1,3})name|patient|customer|client|employee|from|to|prepared\s+for|signed\s+by)\s*[:\-–]|\b(?:bill(?:ed)?\s+to|ship(?:ped)?\s+to|sold\s+to|dear|attn\.?|attention|s/o|d/o|w/o|c/o|surname|given\s+names?(?:\s*\(s\))?|first\s+name|last\s+name|holder'?s\s+name)(?![A-Za-z])[:\-–,]?|(?:(?<=\n)|^)[ \t]*to(?=[ \t]*\n)|(?<!(?:company|bank|branch|product|file|business|user|part|polling|station|school|college|village|place|street)[ \t]{1,3})name(?=[ \t]*\n)|(?:(?<=\n)|^)[ \t]*(?:(?:elector|father|mother|husband|wife|guardian|relation)['’]?s[ \t]+)?name(?=[ \t]+[A-Z][a-z])|father'?s\s+name(?=[ \t]*\n))[ \t]*\n?[ \t]*",
+    r"(?:\b(?:full\s+name|customer\s+name|patient\s+name|account\s+holder(?:\s+name)?|holder\s+name|card\s*holder|applicant(?:\s+name)?|employee\s+name|insured(?:\s+name)?|nominee|beneficiary|father'?s\s+name|mother'?s\s+name|spouse(?:\s+name)?|guardian|(?<!(?:company|bank|branch|product|file|business|shop|store|host|domain|brand|item|vendor|merchant|user|app|device|model|plan|project|network|wifi|account|part|polling|station|school|college|village|place|street|scheme|policy|course|event)[ \t]{1,3})name|patient|customer|client|employee|from|to|prepared\s+for|signed\s+by)\s*[:\-–]|\b(?:bill(?:ed)?\s+to|ship(?:ped)?\s+to|sold\s+to|dear|attn\.?|attention|s/o|d/o|w/o|c/o|surname|given\s+names?(?:\s*\(s\))?|first\s+name|last\s+name|holder'?s\s+name)(?![A-Za-z])[:\-–,]?|(?:(?<=\n)|^)[ \t]*to(?=[ \t]*\n)|(?<!(?:company|bank|branch|product|file|business|user|part|polling|station|school|college|village|place|street)[ \t]{1,3})name(?=[ \t]*\n)|(?:(?<=\n)|^)[ \t]*(?:(?:elector|father|mother|husband|wife|guardian|relation)['’]?s[ \t]+)?name(?=[ \t]+[A-Z][a-z])|(?:(?<=\n)|^)[ \t]*(?:(?:elector|father|mother|husband|wife|guardian|relation)['’]?s[ \t]+)?name[ \t]*/[^\n:]{0,30}\n|father'?s\s+name(?=[ \t]*\n))[ \t]*\n?[ \t]*",
     caseSensitive: false,
   );
   static final _honorific = RegExp(r'\b(?:Mr|Mrs|Ms|Miss|Dr|Shri|Smt|Sri|Kumari|Prof)\.?[ \t]+(?=[A-Z])');
@@ -814,6 +840,65 @@ class DetectionEngine {
     }
     for (final m in _honorific.allMatches(text)) {
       tryNameAt(m.start, 0.8, 'Name after an honorific');
+    }
+    _otherScriptNames(text, out);
+  }
+
+  /// Two-language labels such as "Name/ ಹೆಸರು" or "ಲಿಂಗ / Gender".
+  static final _bilingualLabel = RegExp(r'[A-Za-z]{3,}[ \t]*/[ \t]*[^\s/]|[^\s/][ \t]*/[ \t]*[A-Za-z]{3,}');
+  static const _commonWords = {
+    'a', 'an', 'the', 'of', 'and', 'or', 'to', 'in', 'on', 'for', 'with', 'by', 'at', 'is', 'are',
+    'was', 'be', 'as', 'this', 'that', 'your', 'you', 'our', 'we', 'it', 'not', 'son', 'daughter',
+    'signature', 'issued', 'valid', 'government', 'india', 'male', 'female', 'birth', 'year',
+  };
+
+  /// A word that is OCR noise from another script: non-Latin letters,
+  /// symbols, capitals after small letters ("eDeUSUd"), or no vowel.
+  static bool _junkWord(String w) {
+    if (RegExp(r'[^\x00-\x7F]').hasMatch(w)) return true;
+    if (_plausibleNameWord(w)) return false;
+    final letters = w.replaceAll(RegExp(r'[^A-Za-z]'), '');
+    if (letters.isEmpty || RegExp(r"[^A-Za-z'’.\-]").hasMatch(w)) return true;
+    if (RegExp(r'[a-z][A-Z]').hasMatch(letters)) return true;
+    return !_vowel.hasMatch(letters);
+  }
+
+  static bool _otherScriptLine(String line) {
+    final t = line.trim();
+    if (t.isEmpty || t.length > 40 || RegExp(r'[\d:/@]').hasMatch(t)) return false;
+    final words = t.split(RegExp(r'\s+'));
+    if (words.length > 4) return false;
+    var junk = 0;
+    for (final w in words) {
+      final lw = w.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
+      if (_commonWords.contains(lw) || _nameStopWords.contains(lw) || _idHeaderWords.contains(lw)) return false;
+      if (_junkWord(w)) junk++;
+    }
+    return junk * 2 >= words.length;
+  }
+
+  /// Two-language ID cards print the name twice: in English and, on the
+  /// line next to it, in the regional script. A Latin-only OCR engine reads
+  /// the second one as noise, so no rule can recognise it as a name. When a
+  /// name fills its own line and the line right next to it is such noise,
+  /// that line is covered too.
+  static void _otherScriptNames(String text, List<_Candidate> out) {
+    if (_bilingualLabel.allMatches(text).length < 2) return;
+    final lines = _lines(text);
+    final names = [for (final c in out) if (c.category == SensitiveCategory.personalName) c];
+    for (final n in names) {
+      final li = lines.indexWhere((l) => l.$1 <= n.start && n.start <= l.$2);
+      if (li < 0) continue;
+      final own = _trimRange(text, lines[li].$1, lines[li].$2);
+      if (own.$1 != n.start || own.$2 != n.end) continue;
+      for (final k in [li + 1, li - 1]) {
+        if (k < 0 || k >= lines.length) continue;
+        if (!_otherScriptLine(text.substring(lines[k].$1, lines[k].$2))) continue;
+        final t = _trimRange(text, lines[k].$1, lines[k].$2);
+        out.add(_Candidate(SensitiveCategory.personalName, t.$1, t.$2, n.confidence - 0.08,
+            source: DetectionSource.contextRule, reason: 'The same name in another script, next to the name'));
+        break;
+      }
     }
   }
 

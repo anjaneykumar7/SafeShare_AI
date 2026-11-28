@@ -686,6 +686,37 @@ void main() {
     });
   });
 
+  group('ABHA health card (synthetic OCR text)', () {
+    // Two-language card as a Latin-only OCR engine reads it: the Kannada
+    // words come out as noise ("Rosu", "eDeUSUd").
+    const card = 'Ayushman Bharat Health Account (ABHA)\n'
+        'Name/ Rosu\nVinodkumar\neDeUSUd\nAbha Number/ eDo Romy\n91-1234-5678-9012\n'
+        'Abha Address/ eDo DUS\n91123456789012@abdm\nGender/ 0o\nMale / ROW\n'
+        'Date Of Birth/ wUjd dno\n01-01-1990\nMobile/ eWdo\n9876543210\n'
+        'Toll-Free Number: 1800 114 477';
+
+    test('ABHA number and ABHA address', () {
+      expect(values(card, SensitiveCategory.abha), ['91-1234-5678-9012', '91123456789012@abdm']);
+      expect(values(card, SensitiveCategory.upi), isEmpty);
+      expect(values(card, SensitiveCategory.phone), ['9876543210']);
+    });
+
+    test('name after "Name/ <other script>" and the same name in that script', () {
+      expect(values(card, SensitiveCategory.personalName), ['Vinodkumar', 'eDeUSUd']);
+    });
+
+    test('a 14-digit number needs the dashed ABHA shape or an ABHA cue', () {
+      expect(values('Ref 91-1234-5678-9012', SensitiveCategory.abha), ['91-1234-5678-9012']);
+      expect(values('Ref 91123456789012', SensitiveCategory.abha), isEmpty);
+    });
+
+    test('other-script lines are only added on two-language cards, and never plain English', () {
+      expect(values('Name: Vinodkumar\neDeUSUd', SensitiveCategory.personalName), ['Vinodkumar']);
+      const english = 'Name/ Rosu\nVinodkumar\nson of a farmer\nGender/ 0o';
+      expect(values(english, SensitiveCategory.personalName), ['Vinodkumar']);
+    });
+  });
+
   group('synthetic recall fixture', () {
     test('detects >95% of seeded items', () {
       final a = validAadhaar();
