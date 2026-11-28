@@ -681,6 +681,10 @@ void main() {
       expect(values('Order INV2023001 shipped', SensitiveCategory.voterId), isEmpty);
     });
 
+    test('a black bar read by OCR as "II" after a label is not a name', () {
+      expect(values('To\nc/o II\nMobile: INE', SensitiveCategory.personalName), isEmpty);
+    });
+
     test('"Name" at the start of a line without a colon', () {
       expect(values('Name Lakshmi Desai\nGender Female', SensitiveCategory.personalName), ['Lakshmi Desai']);
     });

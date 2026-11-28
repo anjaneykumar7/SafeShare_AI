@@ -83,12 +83,50 @@
     return out;
   }
 
+  // True when word b mostly lies on a word already in the list.
+  function covered(list, b) {
+    var area = Math.max(1, (b.x1 - b.x0) * (b.y1 - b.y0));
+    return list.some(function (a) {
+      var w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+      var h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+      return w > 0 && h > 0 && w * h > 0.3 * area;
+    });
+  }
+
+  // Adds words from a second pass that the first pass did not find, as new
+  // lines (keeping the second pass's line grouping).
+  function mergeMissing(base, extra) {
+    var next = base.reduce(function (m, w) { return Math.max(m, w.l); }, -1) + 1;
+    var lineMap = {};
+    var added = [];
+    extra.forEach(function (w) {
+      if (!w.t || !/[A-Za-z0-9]/.test(w.t) || w.c < 60 || covered(base, w)) return;
+      if (!(w.l in lineMap)) lineMap[w.l] = next++;
+      added.push({ t: w.t, c: w.c, l: lineMap[w.l], x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1 });
+    });
+    return base.concat(added);
+  }
+
   async function ocr(pngBytes) {
     try {
       var worker = await getWorker();
       var blob = new Blob([pngBytes], { type: 'image/png' });
+      await worker.setParameters({ tessedit_pageseg_mode: '6' });
       var res = await worker.recognize(blob, {}, { blocks: true, text: true });
-      return JSON.stringify({ words: collectWords(res.data || {}) });
+      var words = collectWords(res.data || {});
+      // Automatic page layout skips some large or isolated text, such as the
+      // big Aadhaar number on an e-Aadhaar letter. A sparse-text pass finds
+      // it; only words the first pass missed are added.
+      try {
+        await worker.setParameters({ tessedit_pageseg_mode: '11' });
+        var sparse = await worker.recognize(blob, {}, { blocks: true, text: true });
+        words = mergeMissing(words, collectWords(sparse.data || {}));
+      } catch (e) {
+        /* keep the first pass */
+      } finally {
+        try { await worker.setParameters({ tessedit_pageseg_mode: '6' }); } catch (e) { /* ignore */ }
+      }
+      return JSON.stringify({ words: words });
     } catch (e) {
       return JSON.stringify({ error: String(e && e.message ? e.message : e) });
     }

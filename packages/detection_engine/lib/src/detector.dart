@@ -772,6 +772,8 @@ class DetectionEngine {
 
   static bool _plausibleNameWord(String word) {
     final w = word.endsWith('.') || word.endsWith(',') ? word.substring(0, word.length - 1) : word;
+    // A redaction bar read by OCR comes out as strokes such as "II" or "lll".
+    if (RegExp(r'^[Il|]+$').hasMatch(w)) return false;
     return _nameWordShape.hasMatch(w) && _vowel.hasMatch(w);
   }
 
