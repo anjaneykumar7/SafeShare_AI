@@ -19,6 +19,9 @@ Finding? first(String text, SensitiveCategory c) {
   return null;
 }
 
+List<String> values(String text, SensitiveCategory c) =>
+    engine.detect(text).where((f) => f.category == c).map((f) => f.value).toList();
+
 void main() {
   group('checksums', () {
     test('Luhn validates well-known test card numbers', () {
@@ -540,9 +543,6 @@ void main() {
   });
 
   group('PAN cards (synthetic OCR layouts)', () {
-    List<String> values(String text, SensitiveCategory c) =>
-        engine.detect(text).where((f) => f.category == c).map((f) => f.value).toList();
-
     test('new format: labels on their own line, value below', () {
       const card = 'INCOME TAX DEPARTMENT GOVT. OF INDIA\n'
           'Permanent Account Number\nBNZPK7342Q\n'
@@ -589,6 +589,100 @@ void main() {
       final r = parseAiDetection('{"items":[{"category":"FACE_PHOTO","tokenIds":["t_0"]}]}', page: page);
       expect(r.findings, isEmpty);
       expect(buildDetectionPrompt(page), isNot(contains('FACE_PHOTO')));
+    });
+  });
+
+  group('Voter ID and tables (synthetic OCR blocks)', () {
+    // Builds OCR tokens from lines of (x, y, text): 9 px per character,
+    // 7 px between words, 16 px tall. Lines keep the given order, as an OCR
+    // engine returns them block by block.
+    TokenizedPage ocrPage(List<(double, double, String)> lines) {
+      final tokens = <OcrToken>[];
+      for (var li = 0; li < lines.length; li++) {
+        var (x, y, text) = lines[li];
+        for (final w in text.split(' ')) {
+          final width = 9.0 * w.length;
+          tokens.add(OcrToken(
+              id: 't_${tokens.length}', text: w, box: TextBox(x, y, x + width, y + 16), lineIndex: li));
+          x += width + 7;
+        }
+      }
+      return TokenizedPage.fromTokens(tokens, width: 1000, height: 600);
+    }
+
+    // A two-language voter slip as a Latin-only OCR engine reads it: the
+    // label column comes back as one block, then the value column, and the
+    // Kannada words come out as junk ("Rof", "zeto"). The photo is a little
+    // tilted, so values sit 5 px higher than their labels.
+    TokenizedPage voterSlip() => ocrPage([
+          (200, 20, 'ELECTION COMMISSION OF INDIA'),
+          (240, 50, 'PHOTO VOTER SLIP'),
+          (320, 100, 'Zdeo / State'),
+          (320, 130, 'Assembly Constituency'),
+          (320, 160, 'zeto'),
+          (320, 180, 'Name'),
+          (320, 210, 'Rof / Gender'),
+          (320, 240, 'Sneo. / EPIC No.'),
+          (320, 270, "Husband'S Name"),
+          (320, 300, 'Part Name'),
+          (320, 330, 'Address'),
+          (560, 95, 'Karnataka'),
+          (560, 125, '041 : Devapur'),
+          (560, 155, 'dores ad'),
+          (560, 175, 'Lakshmi Desai'),
+          (560, 205, 'Abu / Female'),
+          (560, 235, 'ABC1234567'),
+          (560, 265, 'Shankaragouda'),
+          (560, 295, 'Govt Boys High School Devapur North'),
+          (560, 325, 'Govt Boys High School Devapur North'),
+        ]);
+
+    List<String> pageValues(TokenizedPage page, SensitiveCategory c) =>
+        [for (final f in engine.detectPage(page)) if (f.category == c) f.value];
+
+    test('row reading puts each label next to its value', () {
+      final rows = RowReading.of(voterSlip())!;
+      expect(rows.text, contains('Name : Lakshmi Desai'));
+      expect(rows.text, contains('EPIC No. : ABC1234567'));
+      expect(rows.text, contains("Husband'S Name : Shankaragouda"));
+    });
+
+    test('voter slip: voter ID and both names, no OCR junk', () {
+      final page = voterSlip();
+      expect(pageValues(page, SensitiveCategory.voterId), ['ABC1234567']);
+      expect(pageValues(page, SensitiveCategory.personalName), unorderedEquals(['Lakshmi Desai', 'Shankaragouda']));
+      // Findings point at the page text, so the boxes cover the right words.
+      final name = engine.detectPage(page).firstWhere((f) => f.value == 'Lakshmi Desai');
+      expect(page.text.substring(name.start, name.end), 'Lakshmi Desai');
+      expect(page.boxesForRange(name.start, name.end), hasLength(1));
+    });
+
+    test('the label column alone no longer yields junk names', () {
+      final text = voterSlip().text;
+      final names = [for (final f in engine.detect(text)) if (f.category == SensitiveCategory.personalName) f.value];
+      expect(names, isNot(contains('Rof')));
+      expect(names.where((n) => n.startsWith('Govt')), isEmpty);
+    });
+
+    test('pages without side-by-side text have no second reading', () {
+      expect(RowReading.of(ocrPage([(20, 20, 'Hello there'), (20, 50, 'Second line')])), isNull);
+      expect(RowReading.of(TokenizedPage.fromPlainText('Name : Lakshmi Desai')), isNull);
+    });
+
+    test('EPIC number: label, election document, OCR misread, older format', () {
+      List<String> v(String t) => values(t, SensitiveCategory.voterId);
+      expect(v('EPIC No: XYZ7654321'), ['XYZ7654321']);
+      expect(v('Voter ID 1ZD7654321'), ['1ZD7654321']);
+      expect(v('ELECTION COMMISSION OF INDIA\nIDENTITY CARD\nXYZ7654321'), ['XYZ7654321']);
+      expect(v('Election Commission of India\nKA/04/032/123456'), ['KA/04/032/123456']);
+    });
+
+    test('three letters and seven digits alone is not a voter ID', () {
+      expect(values('Order INV2023001 shipped', SensitiveCategory.voterId), isEmpty);
+    });
+
+    test('"Name" at the start of a line without a colon', () {
+      expect(values('Name Lakshmi Desai\nGender Female', SensitiveCategory.personalName), ['Lakshmi Desai']);
     });
   });
 

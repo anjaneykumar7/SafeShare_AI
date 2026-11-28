@@ -549,6 +549,7 @@ IconData categoryIcon(SensitiveCategory c) => switch (c) {
   SensitiveCategory.pan => Icons.badge_outlined,
   SensitiveCategory.passport => Icons.flight_takeoff_rounded,
   SensitiveCategory.drivingLicence => Icons.directions_car_outlined,
+  SensitiveCategory.voterId => Icons.how_to_vote_outlined,
   SensitiveCategory.bankAccount => Icons.account_balance_outlined,
   SensitiveCategory.ifsc => Icons.account_balance_outlined,
   SensitiveCategory.card => Icons.credit_card_rounded,

@@ -44,6 +44,7 @@ enum SensitiveCategory {
   pan('PAN', 'PAN', CategoryGroup.identity, Severity.high, 'PAN'),
   passport('PASSPORT', 'Passport number', CategoryGroup.identity, Severity.high, 'PASSPORT'),
   drivingLicence('DRIVING_LICENCE', 'Driving licence', CategoryGroup.identity, Severity.high, 'DL'),
+  voterId('VOTER_ID', 'Voter ID', CategoryGroup.identity, Severity.high, 'VOTER_ID'),
   bankAccount('BANK_ACCOUNT', 'Bank account', CategoryGroup.financial, Severity.high, 'BANK_ACCOUNT'),
   ifsc('IFSC', 'IFSC code', CategoryGroup.financial, Severity.low, 'IFSC'),
   card('CARD', 'Payment card', CategoryGroup.financial, Severity.critical, 'CARD'),

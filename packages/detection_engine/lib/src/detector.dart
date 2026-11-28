@@ -1,6 +1,7 @@
 import 'categories.dart';
 import 'checksums.dart';
 import 'finding.dart';
+import 'tokens.dart';
 
 /// User-adjustable detection options.
 class DetectionOptions {
@@ -69,6 +70,41 @@ class DetectionEngine {
     DetectionOptions options = const DetectionOptions(),
   }) {
     if (text.trim().isEmpty) return const [];
+    return _findings(text, _candidates(text, options), pageIndex);
+  }
+
+  /// Scans an OCR page. Besides the page text in the OCR engine's own order,
+  /// the page is read a second time row by row ([RowReading]) so a table's
+  /// label and value are read together even when the OCR engine returned the
+  /// label column and the value column as separate blocks. Findings from
+  /// the second reading are mapped back onto the page text.
+  List<Finding> detectPage(
+    TokenizedPage page, {
+    DetectionOptions options = const DetectionOptions(),
+  }) {
+    final text = page.text;
+    if (text.trim().isEmpty) return const [];
+    final c = _candidates(text, options);
+    final rows = RowReading.of(page);
+    if (rows != null) {
+      for (final x in _candidates(rows.text, options)) {
+        for (final (s, e) in rows.toPageRanges(page, x.start, x.end)) {
+          final t = _trimRange(text, s, e);
+          if (t.$2 <= t.$1) continue;
+          // A hair lower so that, on a tie, the normal reading's span wins.
+          c.add(_Candidate(x.category, t.$1, t.$2, x.confidence - 0.01,
+              severity: x.severity,
+              checksum: x.checksum,
+              source: x.source,
+              reason: '${x.reason} (read across the row)'));
+        }
+      }
+    }
+    return _findings(text, c, page.pageIndex);
+  }
+
+  /// Runs every rule over [text]; candidates may overlap.
+  List<_Candidate> _candidates(String text, DetectionOptions options) {
     final source = text;
     // Rules run on a copy where OCR digit look-alikes inside numbers are fixed
     // (e.g. "500O04" -> "500004"). Same length, so offsets stay valid and
@@ -87,6 +123,7 @@ class DetectionEngine {
     _pan(text, c);
     _passport(text, c);
     _drivingLicence(text, c);
+    _voterId(text, c);
     _ifsc(text, c);
     _bankAccounts(text, c);
     _phones(text, c);
@@ -100,13 +137,16 @@ class DetectionEngine {
     _idCardLayout(text, c);
     _names(text, c);
     _addresses(text, c);
-
-    final filtered = c
+    assert(source.length == text.length);
+    return c
         .where((x) => !options.disabledCategories.contains(x.category))
         .where((x) => x.confidence >= options.minimumConfidence)
         .where((x) => x.end > x.start)
         .toList();
-    final accepted = resolveOverlaps(filtered);
+  }
+
+  static List<Finding> _findings(String source, List<_Candidate> candidates, int pageIndex) {
+    final accepted = resolveOverlaps(candidates);
     return [
       for (var i = 0; i < accepted.length; i++)
         Finding(
@@ -487,6 +527,38 @@ class DetectionEngine {
     }
   }
 
+  /// Voter ID (EPIC): three letters and seven digits, e.g. ABC1234567.
+  /// OCR often reads a leading "I" as "1", "l" or "|". Older cards use a
+  /// state-coded form such as KA/04/032/123456.
+  static final _epicRe = RegExp(r'(?<![A-Za-z0-9])[A-Z1l|][A-Z]{2} ?\d{7}(?![A-Za-z0-9])');
+  static final _epicOldRe = RegExp(r'(?<![A-Za-z0-9/])[A-Z]{2}/\d{2}/\d{3}/\d{6,7}(?![A-Za-z0-9/])');
+  static final _epicContext = RegExp(r'(?:\bepic\b|elector|\bvoter|election|मतदाता|निर्वाचन)');
+  static final _electionDocCue = RegExp(
+    r'election\s+commission|electoral|\bepic\b|\bvoter|elector|मतदाता|निर्वाचन',
+    caseSensitive: false,
+  );
+
+  static void _voterId(String text, List<_Candidate> out) {
+    // Without an election word nearby or on the page, three letters and
+    // seven digits is just as likely an order or invoice number.
+    final onElectionDoc = _electionDocCue.hasMatch(text);
+    for (final m in _epicRe.allMatches(text)) {
+      final clean = RegExp(r'^[A-Z]{3}').hasMatch(m.group(0)!);
+      if (_hasContext(text, m.start, _epicContext, window: 60)) {
+        _addGroup(out, m, 0, SensitiveCategory.voterId, clean ? 0.95 : 0.88,
+            source: DetectionSource.contextRule, reason: 'Voter ID (EPIC) number near its label');
+      } else if (onElectionDoc) {
+        _addGroup(out, m, 0, SensitiveCategory.voterId, clean ? 0.9 : 0.8,
+            reason: 'Voter ID (EPIC) number format on an election document');
+      }
+    }
+    if (!onElectionDoc) return;
+    for (final m in _epicOldRe.allMatches(text)) {
+      _addGroup(out, m, 0, SensitiveCategory.voterId, 0.85,
+          reason: 'Older state-coded Voter ID number on an election document');
+    }
+  }
+
   static final _ifscRe = RegExp(r'(?<![A-Z0-9])[A-Z]{4}0[A-Z0-9]{6}(?![A-Z0-9])');
 
   static void _ifsc(String text, List<_Candidate> out) {
@@ -641,7 +713,7 @@ class DetectionEngine {
 
   /// Labels after which a personal name usually follows.
   static final _nameLabel = RegExp(
-    r"(?:\b(?:full\s+name|customer\s+name|patient\s+name|account\s+holder(?:\s+name)?|holder\s+name|card\s*holder|applicant(?:\s+name)?|employee\s+name|insured(?:\s+name)?|nominee|beneficiary|father'?s\s+name|mother'?s\s+name|spouse(?:\s+name)?|guardian|(?<!(?:company|bank|branch|product|file|business|shop|store|host|domain|brand|item|vendor|merchant|user|app|device|model|plan|project|network|wifi|account)[ \t]{1,3})name|patient|customer|client|employee|from|to|prepared\s+for|signed\s+by)\s*[:\-–]|\b(?:bill(?:ed)?\s+to|ship(?:ped)?\s+to|sold\s+to|dear|attn\.?|attention|s/o|d/o|w/o|c/o|surname|given\s+names?(?:\s*\(s\))?|first\s+name|last\s+name|holder'?s\s+name)(?![A-Za-z])[:\-–,]?|(?:(?<=\n)|^)[ \t]*to(?=[ \t]*\n)|(?<!(?:company|bank|branch|product|file|business|user)[ \t]{1,3})name(?=[ \t]*\n)|father'?s\s+name(?=[ \t]*\n))[ \t]*\n?[ \t]*",
+    r"(?:\b(?:full\s+name|customer\s+name|patient\s+name|account\s+holder(?:\s+name)?|holder\s+name|card\s*holder|applicant(?:\s+name)?|employee\s+name|insured(?:\s+name)?|nominee|beneficiary|father'?s\s+name|mother'?s\s+name|spouse(?:\s+name)?|guardian|(?<!(?:company|bank|branch|product|file|business|shop|store|host|domain|brand|item|vendor|merchant|user|app|device|model|plan|project|network|wifi|account|part|polling|station|school|college|village|place|street|scheme|policy|course|event)[ \t]{1,3})name|patient|customer|client|employee|from|to|prepared\s+for|signed\s+by)\s*[:\-–]|\b(?:bill(?:ed)?\s+to|ship(?:ped)?\s+to|sold\s+to|dear|attn\.?|attention|s/o|d/o|w/o|c/o|surname|given\s+names?(?:\s*\(s\))?|first\s+name|last\s+name|holder'?s\s+name)(?![A-Za-z])[:\-–,]?|(?:(?<=\n)|^)[ \t]*to(?=[ \t]*\n)|(?<!(?:company|bank|branch|product|file|business|user|part|polling|station|school|college|village|place|street)[ \t]{1,3})name(?=[ \t]*\n)|(?:(?<=\n)|^)[ \t]*(?:(?:elector|father|mother|husband|wife|guardian|relation)['’]?s[ \t]+)?name(?=[ \t]+[A-Z][a-z])|father'?s\s+name(?=[ \t]*\n))[ \t]*\n?[ \t]*",
     caseSensitive: false,
   );
   static final _honorific = RegExp(r'\b(?:Mr|Mrs|Ms|Miss|Dr|Shri|Smt|Sri|Kumari|Prof)\.?[ \t]+(?=[A-Z])');
@@ -660,10 +732,25 @@ class DetectionEngine {
     'subject', 're', 'fw', 'cc', 'bcc', 'date:', 'monday', 'tuesday', 'wednesday', 'thursday',
     'friday', 'saturday', 'sunday', 'january', 'february', 'march', 'april', 'may', 'june', 'july',
     'august', 'september', 'october', 'november', 'december', 'unknown', 'customer:', 'type',
+    'govt', 'government', 'school', 'college', 'university', 'office', 'department', 'polling',
+    'station', 'booth', 'assembly', 'constituency', 'election', 'commission', 'electoral', 'part',
+    'serial', 'ward', 'sex', 'relation', 'husband', 'wife', 'father', 'mother', 'epic', 'voter',
+    'elector',
   };
 
+  /// A word that could be part of a name as OCR prints it: "Lakshmi",
+  /// "D'Souza", "McDonald", "DESAI". Text in another script read by a
+  /// Latin-only OCR engine comes out as junk such as "Ztk" or "QwRf".
+  static final _nameWordShape = RegExp(r"^(?:[A-Z][a-z]*(?:['’\-]?[A-Z][a-z]+|['’\-][a-z]+)*|[A-Z]{2,}(?:['’\-][A-Z]+)*)$");
+  static final _vowel = RegExp(r'[aeiouyAEIOUY]');
+
+  static bool _plausibleNameWord(String word) {
+    final w = word.endsWith('.') || word.endsWith(',') ? word.substring(0, word.length - 1) : word;
+    return _nameWordShape.hasMatch(w) && _vowel.hasMatch(w);
+  }
+
   static void _names(String text, List<_Candidate> out) {
-    bool tryNameAt(int pos, double confidence, String reason, {int minWords = 1}) {
+    bool tryNameAt(int pos, double confidence, String reason, {int minWords = 1, bool nextLine = false}) {
       final m = _nameBody.matchAsPrefix(text, pos);
       if (m == null) return false;
       final body = m.group(1)!;
@@ -675,12 +762,21 @@ class DetectionEngine {
         final lw = word.toLowerCase().replaceAll(RegExp(r'[^a-z]'), '');
         final initial = RegExp(r'^[A-Z]\.?$').hasMatch(word);
         if (_nameStopWords.contains(lw) || (lw.length < 2 && !initial)) break;
+        if (!initial && !_plausibleNameWord(word)) break;
         end = bodyStart + w.end;
         if (!initial) count++;
       }
       if (end <= bodyStart || count == 0 || count < minWords) return false;
       // A single word after a weak label (e.g. "To:") is too ambiguous.
       if (count == 1 && confidence < 0.75) return false;
+      final lineEnd = text.indexOf('\n', end);
+      final rest = text.substring(end, lineEnd < 0 ? text.length : lineEnd);
+      // "X / Gender" is a two-language label (OCR noise of the other script,
+      // then the English label), not a name.
+      if (RegExp(r'^\s*/').hasMatch(rest)) return false;
+      // On a line of its own below the label, one word followed by more
+      // words is usually the next label, not a name.
+      if (nextLine && count == 1 && RegExp(r'[A-Za-z]{2}').hasMatch(rest)) return false;
       out.add(_Candidate(SensitiveCategory.personalName, bodyStart, end,
           count >= 2 ? confidence : confidence - 0.1,
           source: DetectionSource.contextRule, reason: reason));
@@ -708,12 +804,12 @@ class DetectionEngine {
       final label = m.group(0)!.toLowerCase();
       final weak = RegExp(r'^\s*(?:from|to)\b').hasMatch(label);
       final reason = 'Name after "${m.group(0)!.trim().replaceAll(RegExp(r'\s+'), ' ')}" label';
-      if (tryNameAt(m.end, weak ? 0.7 : 0.82, reason)) continue;
+      if (tryNameAt(m.end, weak ? 0.7 : 0.82, reason, nextLine: m.group(0)!.contains('\n'))) continue;
       // Multi-column layouts (OCR) can put other text between the label and
       // the name: look at the start of the next two lines for a full name.
       if (weak) continue;
       for (final start in nextLineStarts(m.end, 2)) {
-        if (tryNameAt(start, 0.74, '$reason (following line)', minWords: 2)) break;
+        if (tryNameAt(start, 0.74, '$reason (following line)', minWords: 2, nextLine: true)) break;
       }
     }
     for (final m in _honorific.allMatches(text)) {

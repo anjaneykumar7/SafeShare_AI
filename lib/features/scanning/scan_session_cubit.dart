@@ -270,7 +270,7 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
         ruleFindings.addAll(engine.detect(textPage.text, options: options));
       } else {
         for (final p in pages) {
-          ruleFindings.addAll(engine.detect(p.text.text, pageIndex: p.index, options: options));
+          ruleFindings.addAll(engine.detectPage(p.text, options: options));
         }
       }
       step('rules', StepStatus.done,
@@ -618,9 +618,9 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
           onStatus?.call('Residual scan: re-reading page ${pages.indexOf(page) + 1} with OCR…');
           try {
             final tokens = splitLinesAtGaps(await _recognize(page.png, pages.indexOf(page), page.width, page.height));
-            final text = TokenizedPage.fromTokens(tokens).text;
+            final read = TokenizedPage.fromTokens(tokens, pageIndex: pages.indexOf(page));
             residualPixels.addAll(engine
-                .detect(text, options: _settings.state.detectionOptions)
+                .detectPage(read, options: _settings.state.detectionOptions)
                 .where(unexpected));
           } catch (e) {
             pixelScan = false;
