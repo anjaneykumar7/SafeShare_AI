@@ -33,6 +33,16 @@ Future<void> bootstrap() async {
   // local and reports cloud as "not configured".
   final cloud = CloudAiService(PrivacyGuard());
   await cloud.initialize();
+  final model = platform.languageModel;
+  if (cloud.ready && model.supportsHybrid) {
+    // Android: approved, blacked-out text goes through the Firebase AI Logic
+    // hybrid SDK (PREFER_IN_CLOUD) so it still gets an answer offline.
+    cloud.hybrid = (instructions, prompt) async {
+      final r = await model.generateHybrid(
+          instructions: instructions, prompt: prompt, mode: HybridMode.preferInCloud);
+      return (text: r.text, onDevice: r.onDevice);
+    };
+  }
 
   final services = AppServices.create(prefs: prefs, platform: platform, cloud: cloud);
   unawaited(services.ai.refresh());

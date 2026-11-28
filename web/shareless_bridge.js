@@ -111,21 +111,35 @@
     }
   }
 
-  async function aiPrompt(instructions, prompt) {
-    var LM = languageModel();
-    if (!LM) throw new Error('Built-in AI is not available in this browser');
-    var session = await LM.create({
-      initialPrompts: [{ role: 'system', content: instructions }],
+  // All inference goes through Firebase AI Logic. The Firebase JS SDK's
+  // hybrid mode runs the request on Chrome's Gemini Nano; ONLY_ON_DEVICE
+  // means the original document never leaves the browser. The SDK version
+  // matches the one FlutterFire loads, so getApp() returns the app that
+  // Firebase.initializeApp created in Dart.
+  var FIREBASE_JS = 'https://www.gstatic.com/firebasejs/13.3.0/';
+  var onDeviceModel = null;
+
+  async function firebaseOnDeviceModel() {
+    if (onDeviceModel) return onDeviceModel;
+    var appMod = await import(FIREBASE_JS + 'firebase-app.js');
+    var aiMod = await import(FIREBASE_JS + 'firebase-ai.js');
+    var ai = aiMod.getAI(appMod.getApp(), { backend: new aiMod.GoogleAIBackend() });
+    onDeviceModel = aiMod.getGenerativeModel(ai, {
+      mode: aiMod.InferenceMode.ONLY_ON_DEVICE,
+      inCloudParams: { model: 'gemini-3.5-flash-lite' },
     });
-    try {
-      return String(await session.prompt(prompt));
-    } finally {
-      try { session.destroy(); } catch (e) { /* ignore */ }
-    }
+    return onDeviceModel;
   }
 
-  // Creating a session asks Chrome to download its built-in model when the
-  // status is "downloadable". Must be called from a user gesture.
+  async function aiPrompt(instructions, prompt) {
+    var model = await firebaseOnDeviceModel();
+    var result = await model.generateContent((instructions ? instructions + '\n\n' : '') + prompt);
+    return String(result.response.text());
+  }
+
+  // Model download only (no inference): creating a session asks Chrome to
+  // fetch its built-in model when the status is "downloadable". Must be
+  // called from a user gesture.
   function aiDownload() {
     var LM = languageModel();
     if (!LM) return 'unsupported';

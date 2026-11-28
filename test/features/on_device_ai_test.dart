@@ -11,7 +11,7 @@ import '../helpers.dart';
 
 /// Stands in for Gemini Nano: flags the tokens of "Ananya Iyer" and also
 /// returns a hallucinated token ID that must be rejected.
-class FakeNano implements OnDeviceLanguageModel {
+class FakeNano extends OnDeviceLanguageModel {
   final prompts = <String>[];
   var downloads = 0;
 

@@ -21,7 +21,12 @@ abstract final class FirebaseSetup {
   static const iosBundleId = String.fromEnvironment('FIREBASE_IOS_BUNDLE_ID');
   static const recaptchaSiteKey = String.fromEnvironment('FIREBASE_RECAPTCHA_SITE_KEY');
   static const appCheckDebug = bool.fromEnvironment('FIREBASE_APP_CHECK_DEBUG');
-  static const model = String.fromEnvironment('FIREBASE_AI_MODEL', defaultValue: 'gemini-2.5-flash');
+
+  /// Optional fixed App Check debug token for test builds handed to judges or
+  /// testers (registered in the Firebase console). Injected by CI from a
+  /// secret; never committed.
+  static const appCheckDebugToken = String.fromEnvironment('FIREBASE_APP_CHECK_DEBUG_TOKEN');
+  static const model = String.fromEnvironment('FIREBASE_AI_MODEL', defaultValue: 'gemini-3.5-flash-lite');
 
   static bool get configured =>
       apiKey.isNotEmpty && appId.isNotEmpty && projectId.isNotEmpty && messagingSenderId.isNotEmpty;
@@ -61,14 +66,15 @@ class CloudAiService {
         ),
       );
       try {
-        final debug = FirebaseSetup.appCheckDebug;
+        final debug = FirebaseSetup.appCheckDebug || FirebaseSetup.appCheckDebugToken.isNotEmpty;
+        final token = FirebaseSetup.appCheckDebugToken.isEmpty ? null : FirebaseSetup.appCheckDebugToken;
         await FirebaseAppCheck.instance.activate(
           providerWeb: FirebaseSetup.recaptchaSiteKey.isEmpty
               ? null
               : ReCaptchaV3Provider(FirebaseSetup.recaptchaSiteKey),
           providerAndroid:
-              debug ? const AndroidDebugProvider() : const AndroidPlayIntegrityProvider(),
-          providerApple: debug ? const AppleDebugProvider() : const AppleAppAttestProvider(),
+              debug ? AndroidDebugProvider(debugToken: token) : const AndroidPlayIntegrityProvider(),
+          providerApple: debug ? AppleDebugProvider(debugToken: token) : const AppleAppAttestProvider(),
         );
         _appCheckActive = !kIsWeb || FirebaseSetup.recaptchaSiteKey.isNotEmpty;
       } catch (e) {
@@ -79,6 +85,15 @@ class CloudAiService {
       _initError = 'Firebase initialisation failed: $e';
     }
   }
+
+  /// Set on Android: approved requests then run through the Firebase AI Logic
+  /// hybrid SDK in PREFER_IN_CLOUD mode (cloud Gemini, falling back to Gemini
+  /// Nano on the phone if the network drops). Elsewhere requests use the
+  /// Firebase AI Logic Dart SDK directly.
+  Future<({String text, bool onDevice})> Function(String instructions, String prompt)? hybrid;
+
+  /// Whether the last approved request was answered on the phone.
+  bool lastRanOnDevice = false;
 
   GenerativeModel _model(String instructions, {required bool json}) {
     return FirebaseAI.googleAI(useLimitedUseAppCheckTokens: true).generativeModel(
@@ -122,6 +137,13 @@ class CloudAiService {
     }
     // Network boundary: re-validate digest, consent age and residual scan.
     _guard.validate(approved);
+    final viaHybrid = hybrid;
+    if (viaHybrid != null) {
+      final r = await viaHybrid(instructions, prompt).timeout(const Duration(seconds: 60));
+      lastRanOnDevice = r.onDevice;
+      return r.text;
+    }
+    lastRanOnDevice = false;
     final response = await _model(instructions, json: json)
         .generateContent([Content.text(prompt)]).timeout(const Duration(seconds: 45));
     return response.text ?? '';

@@ -51,8 +51,10 @@ flutter {
 }
 
 dependencies {
-    // Gemini Nano through Android AICore (ML Kit GenAI Prompt API). Runs only
-    // on supported devices; elsewhere the bridge reports "unavailable".
-    implementation("com.google.mlkit:genai-prompt:1.0.0-beta4")
+    // Firebase AI Logic hybrid inference: Gemini Nano on the phone (through
+    // AICore) and cloud Gemini behind one GenerativeModel. The on-device SDK
+    // is not in the Firebase BoM yet, so both are pinned.
+    implementation("com.google.firebase:firebase-ai:18.2.0")
+    implementation("com.google.firebase:firebase-ai-ondevice:16.0.0-beta08")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 }

@@ -288,12 +288,13 @@ class AiGateway extends Cubit<AiStatus> {
     final sw = Stopwatch()..start();
     try {
       final raw = await _cloud.summarize(approved);
-      final parsed = _parseSummary(raw, AiProviderKind.firebaseCloud);
+      final ran = _cloud.lastRanOnDevice ? AiProviderKind.androidGeminiNano : AiProviderKind.firebaseCloud;
+      final parsed = _parseSummary(raw, ran);
       if (parsed == null) {
-        _log(AiProviderKind.firebaseCloud, 'summary', 'invalid_json', sw);
+        _log(ran, 'summary', 'invalid_json', sw);
         throw const FormatException('Cloud AI returned an invalid summary.');
       }
-      _log(AiProviderKind.firebaseCloud, 'summary', 'ok', sw);
+      _log(ran, 'summary', 'ok', sw);
       return _checkOutput(parsed, approved.text).copyWith(durationMs: sw.elapsedMilliseconds);
     } catch (e) {
       if (e is! FormatException) _log(AiProviderKind.firebaseCloud, 'summary', 'error', sw);
@@ -323,11 +324,12 @@ class AiGateway extends Cubit<AiStatus> {
     final sw = Stopwatch()..start();
     try {
       final raw = await _cloud.answer(approved);
-      _log(AiProviderKind.firebaseCloud, 'question', 'ok', sw);
+      final ran = _cloud.lastRanOnDevice ? AiProviderKind.androidGeminiNano : AiProviderKind.firebaseCloud;
+      _log(ran, 'question', 'ok', sw);
       return AiAnswer(
         question: approved.question!,
         answer: _scrub(raw.trim(), approved.text).$1,
-        provider: AiProviderKind.firebaseCloud,
+        provider: ran,
       );
     } catch (e) {
       _log(AiProviderKind.firebaseCloud, 'question', 'error', sw);

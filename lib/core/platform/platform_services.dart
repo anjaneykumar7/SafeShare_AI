@@ -23,13 +23,40 @@ abstract class OcrEngine {
 
 /// A language model that runs entirely on this device (or in this browser).
 abstract class OnDeviceLanguageModel {
+  const OnDeviceLanguageModel();
+
   Future<OnDeviceCapability> capability();
 
+  /// On-device only: the prompt never leaves the device.
   Future<String> generate({required String instructions, required String prompt});
 
   /// Asks the platform to download the model when it reports "downloadable".
   /// Returns true if a download was started.
   Future<bool> requestDownload();
+
+  /// True when [generateHybrid] runs through the Firebase AI Logic hybrid
+  /// inference SDK (one model, on-device and cloud, picked per request).
+  bool get supportsHybrid => false;
+
+  /// A Firebase AI Logic hybrid request with an explicit inference mode.
+  /// Callers must only pass content that [mode] is allowed to send: anything
+  /// other than [HybridMode.onlyOnDevice] may reach the cloud.
+  Future<HybridText> generateHybrid({
+    required String instructions,
+    required String prompt,
+    required HybridMode mode,
+  }) =>
+      throw const AiUnavailable('Hybrid inference is not available on this platform');
+}
+
+/// Firebase AI Logic inference modes.
+enum HybridMode { onlyOnDevice, preferOnDevice, preferInCloud, onlyInCloud }
+
+/// A hybrid response and where it actually ran.
+class HybridText {
+  const HybridText(this.text, {required this.onDevice});
+  final String text;
+  final bool onDevice;
 }
 
 enum VisualKind { face, code }
@@ -136,7 +163,7 @@ class UnavailableOcrEngine implements OcrEngine {
   Future<void> dispose() async {}
 }
 
-class UnavailableLanguageModel implements OnDeviceLanguageModel {
+class UnavailableLanguageModel extends OnDeviceLanguageModel {
   const UnavailableLanguageModel(this.reason);
   final String reason;
 
