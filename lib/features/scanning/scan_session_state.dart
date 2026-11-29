@@ -47,6 +47,7 @@ class RedactionOutput {
     required this.redactionCount,
     required this.residualText,
     required this.residualPixels,
+    this.residualPixelRegions = const [],
     required this.keptVisible,
     required this.pixelScanPerformed,
     required this.pixelScanNote,
@@ -66,6 +67,10 @@ class RedactionOutput {
 
   /// Unexpected sensitive items found by re-running OCR on redacted pixels.
   final List<Finding> residualPixels;
+
+  /// Where the re-check saw each item of [residualPixels] (same index), in
+  /// page coordinates. Used to black out items the first scan never found.
+  final List<List<ManualRegion>> residualPixelRegions;
 
   /// Detected items the user deliberately left visible.
   final int keptVisible;

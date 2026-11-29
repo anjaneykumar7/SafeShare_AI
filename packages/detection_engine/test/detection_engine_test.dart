@@ -690,6 +690,35 @@ void main() {
     });
   });
 
+  group('email split by OCR at the @', () {
+    // ML Kit on Android can return "rahul.sharma@example.com" as two words,
+    // "rahul.sharma" and "@example.com", right next to each other.
+    const split = [
+      OcrToken(id: 't_0', text: 'rahul.sharma', box: TextBox(10, 50, 90, 60), lineIndex: 0),
+      OcrToken(id: 't_1', text: '@example.com', box: TextBox(91, 50, 170, 60), lineIndex: 0),
+      OcrToken(id: 't_2', text: 'Mobile:', box: TextBox(10, 70, 50, 80), lineIndex: 1),
+    ];
+
+    test('the two pieces are joined without a space', () {
+      expect(TokenizedPage.fromTokens(split).text, 'rahul.sharma@example.com\nMobile:');
+    });
+
+    test('the email is found and covers both pieces', () {
+      final page = TokenizedPage.fromTokens(split);
+      final email = engine.detectPage(page).firstWhere((f) => f.category == SensitiveCategory.email);
+      expect(email.value, 'rahul.sharma@example.com');
+      expect(page.tokenIdsInRange(email.start, email.end), ['t_0', 't_1']);
+    });
+
+    test('words far apart around an @ keep their space', () {
+      const apart = [
+        OcrToken(id: 't_0', text: 'Contact', box: TextBox(10, 50, 60, 60), lineIndex: 0),
+        OcrToken(id: 't_1', text: '@support', box: TextBox(120, 50, 180, 60), lineIndex: 0),
+      ];
+      expect(TokenizedPage.fromTokens(apart).text, 'Contact @support');
+    });
+  });
+
   group('ABHA health card (synthetic OCR text)', () {
     // Two-language card as a Latin-only OCR engine reads it: the Kannada
     // words come out as noise ("Rosu", "eDeUSUd").

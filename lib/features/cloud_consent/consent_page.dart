@@ -88,7 +88,7 @@ class _ConsentPageState extends State<ConsentPage> {
   }
 
   Future<void> _redactResidual(ScanSessionState s, ResidualScan residual) async {
-    context.read<ScanSessionCubit>().selectFindingsMatching(residual.findings);
+    context.read<ScanSessionCubit>().coverResidual(residual.findings);
     await applyRedactionsAndContinue(context, next: null);
     if (mounted) setState(() => _confirmed = false);
   }

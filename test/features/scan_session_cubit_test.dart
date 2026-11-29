@@ -92,6 +92,31 @@ void main() {
     expect(out.sanitizedText, isNot(contains('reports')));
   });
 
+  test('"Black these out too" covers a residual item the first scan missed', () async {
+    final services = await testServices();
+    final session = services.session..load(_doc());
+    await session.analyze();
+    final email = session.state.findings.firstWhere((f) => f.category == SensitiveCategory.email);
+    session.toggleFinding(email.id);
+    // One residual matches an existing finding; the other ("reports") was
+    // never a finding, as when OCR reads a value differently the second time.
+    const missed = Finding(
+      id: 'r_0',
+      category: SensitiveCategory.personalName,
+      severity: Severity.high,
+      confidence: 0.9,
+      start: 0,
+      end: 7,
+      value: 'reports',
+      source: DetectionSource.rule,
+    );
+    session.coverResidual([email, missed]);
+    expect(session.state.selected, contains(email.id));
+    final out = (await session.applyRedactions())!;
+    expect(out.sanitizedText, isNot(contains(email.value)));
+    expect(out.sanitizedText, isNot(contains('reports')));
+  });
+
   test('cancel stops analysis and returns to imported', () async {
     final services = await testServices();
     final session = services.session..load(_doc());

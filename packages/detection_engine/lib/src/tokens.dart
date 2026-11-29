@@ -57,6 +57,18 @@ class TextBox {
       'TextBox(${left.toStringAsFixed(1)}, ${top.toStringAsFixed(1)}, ${right.toStringAsFixed(1)}, ${bottom.toStringAsFixed(1)})';
 }
 
+/// Separator between two OCR words on the same line: normally a space, but
+/// nothing when the words touch at an "@". OCR engines (ML Kit on Android)
+/// can split "rahul.sharma@example.com" into "rahul.sharma" and
+/// "@example.com"; a space between them would hide the address from the
+/// email and UPI detectors. Words without geometry keep their space.
+String _sameLineSeparator(OcrToken prev, OcrToken next) {
+  if (!prev.text.endsWith('@') && !next.text.startsWith('@')) return ' ';
+  if (prev.box.isEmpty || next.box.isEmpty) return ' ';
+  final height = prev.box.height > next.box.height ? prev.box.height : next.box.height;
+  return next.box.left - prev.box.right <= height * 0.5 ? '' : ' ';
+}
+
 /// A recognised word with a stable ID (`t_12`) and its location.
 class OcrToken {
   const OcrToken({
@@ -93,13 +105,13 @@ class TokenizedPage {
     final buffer = StringBuffer();
     final starts = <int>[];
     final ends = <int>[];
-    int? lastLine;
+    OcrToken? last;
     for (final t in tokens) {
-      if (lastLine != null) buffer.write(t.lineIndex == lastLine ? ' ' : '\n');
+      if (last != null) buffer.write(t.lineIndex == last.lineIndex ? _sameLineSeparator(last, t) : '\n');
       starts.add(buffer.length);
       buffer.write(t.text);
       ends.add(buffer.length);
-      lastLine = t.lineIndex;
+      last = t;
     }
     return TokenizedPage._(pageIndex, buffer.toString(), List.unmodifiable(tokens), starts, ends,
         width, height);
@@ -316,8 +328,8 @@ class RowReading {
           buffer.write(labelled ? ' ' : ' : ');
         }
         for (var k = 0; k < row[j].tokens.length; k++) {
-          if (k > 0) buffer.write(' ');
           final i = row[j].tokens[k];
+          if (k > 0) buffer.write(_sameLineSeparator(tokens[row[j].tokens[k - 1]], tokens[i]));
           order.add(i);
           starts.add(buffer.length);
           buffer.write(tokens[i].text);

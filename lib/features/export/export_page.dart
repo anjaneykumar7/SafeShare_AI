@@ -72,7 +72,10 @@ class _ExportPageState extends State<ExportPage> {
 
   Future<void> _fixResidual(ScanSessionState s) async {
     final out = s.output!;
-    context.read<ScanSessionCubit>().selectFindingsMatching([...out.residualText, ...out.residualPixels]);
+    context.read<ScanSessionCubit>().coverResidual(
+      [...out.residualPixels, ...out.residualText],
+      regions: out.residualPixelRegions,
+    );
     await applyRedactionsAndContinue(context, next: null);
   }
 

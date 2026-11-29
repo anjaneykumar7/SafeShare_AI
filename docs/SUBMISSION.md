@@ -34,7 +34,7 @@ Consent is bound to the exact approved text by a SHA-256 digest and re-checked a
 
 ## How we built it
 
-Flutter (Android, web, iOS) with three pure-Dart packages: `detection_engine` (rules, checksums, OCR row reconstruction, risk score), `privacy_guard` (consent digests and routing policy) and `document_engine` (pixel burning, EXIF stripping, image-only PDF rebuild). Native Kotlin bridges Flutter to the Firebase AI Logic hybrid SDK, because the Flutter `firebase_ai` package doesn't expose on-device inference yet. 127 automated tests, all with synthetic data.
+Flutter (Android, web, iOS) with three pure-Dart packages: `detection_engine` (rules, checksums, OCR row reconstruction, risk score), `privacy_guard` (consent digests and routing policy) and `document_engine` (pixel burning, EXIF stripping, image-only PDF rebuild). Native Kotlin bridges Flutter to the Firebase AI Logic hybrid SDK, because the Flutter `firebase_ai` package doesn't expose on-device inference yet. 131 automated tests, all with synthetic data.
 
 ## Challenges
 

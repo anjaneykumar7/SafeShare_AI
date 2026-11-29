@@ -426,13 +426,27 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
     _edit(selected: next);
   }
 
-  /// Selects findings whose values match residual items (used by consent).
-  void selectFindingsMatching(Iterable<Finding> residual) {
-    final values = residual.map((r) => r.value.trim().toLowerCase()).toSet();
-    final ids = state.findings
-        .where((f) => values.contains(f.value.trim().toLowerCase()))
-        .map((f) => f.id);
-    _edit(selected: {...state.selected, ...ids});
+  /// "Black these out too": covers items a residual scan found. Items that
+  /// match a finding select it. Items the first scan never found (OCR can
+  /// read a value differently the second time) are blacked out where the
+  /// re-check saw them ([regions], same index as [residual]), or else by
+  /// matching their text, like a custom term.
+  void coverResidual(List<Finding> residual, {List<List<ManualRegion>> regions = const []}) {
+    String key(Finding f) => f.value.trim().toLowerCase();
+    final known = {for (final f in state.findings) key(f)};
+    final values = residual.map(key).toSet();
+    final ids = state.findings.where((f) => values.contains(key(f))).map((f) => f.id);
+    final located = <ManualRegion>[];
+    final unlocated = <String>[];
+    for (var i = 0; i < residual.length; i++) {
+      if (known.contains(key(residual[i]))) continue;
+      final at = i < regions.length ? regions[i] : const <ManualRegion>[];
+      at.isNotEmpty ? located.addAll(at) : unlocated.add(residual[i].value);
+    }
+    _edit(selected: {...state.selected, ...ids}, manual: [...state.manual, ...located]);
+    for (final v in unlocated.toSet()) {
+      addCustomTerm(v);
+    }
   }
 
   void setStyle(RedactionStyle style) {
@@ -603,6 +617,7 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
 
     final pages = <PageImage>[];
     final residualPixels = <Finding>[];
+    final residualPixelRegions = <List<ManualRegion>>[];
     var pixelScan = false;
     String? pixelNote;
     if (!state.isText) {
@@ -618,10 +633,15 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
           onStatus?.call('Residual scan: re-reading page ${pages.indexOf(page) + 1} with OCR…');
           try {
             final tokens = splitLinesAtGaps(await _recognize(page.png, pages.indexOf(page), page.width, page.height));
-            final read = TokenizedPage.fromTokens(tokens, pageIndex: pages.indexOf(page));
-            residualPixels.addAll(engine
-                .detectPage(read, options: _settings.state.detectionOptions)
-                .where(unexpected));
+            final index = pages.indexOf(page);
+            final read = TokenizedPage.fromTokens(tokens, pageIndex: index);
+            for (final f in engine.detectPage(read, options: _settings.state.detectionOptions).where(unexpected)) {
+              residualPixels.add(f);
+              residualPixelRegions.add([
+                for (final b in read.boxesForRange(f.start, f.end, padding: 4))
+                  ManualRegion(id: 'r_${DateTime.now().microsecondsSinceEpoch}_${residualPixels.length}', pageIndex: index, rect: b),
+              ]);
+            }
           } catch (e) {
             pixelScan = false;
             pixelNote = 'Residual OCR failed: $e';
@@ -640,6 +660,7 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
       redactionCount: state.redactionCount,
       residualText: residualText,
       residualPixels: residualPixels,
+      residualPixelRegions: residualPixelRegions,
       keptVisible: keptVisible,
       pixelScanPerformed: pixelScan,
       pixelScanNote: pixelNote,
