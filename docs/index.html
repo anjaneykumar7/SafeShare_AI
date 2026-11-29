@@ -1,0 +1,447 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ShareLess: share the picture, not the details</title>
+  <meta name="description" content="ShareLess finds and permanently blacks out ID numbers, addresses, faces and secrets in screenshots, photos and PDFs before you share them. Gemini Nano checks them on your phone through Firebase AI Logic hybrid inference.">
+  <meta name="theme-color" content="#F6F5F1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#10100F" media="(prefers-color-scheme: dark)">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="ShareLess: share the picture, not the details">
+  <meta property="og:description" content="Black out ID numbers, addresses and faces in screenshots and PDFs before you share them. Gemini Nano on your phone, through Firebase AI Logic hybrid inference.">
+  <meta property="og:url" content="https://anjaneykumar7.github.io/SafeShare_AI/">
+  <meta property="og:image" content="https://anjaneykumar7.github.io/SafeShare_AI/assets/img/og.png">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/png" href="assets/img/favicon.png">
+  <link rel="apple-touch-icon" href="assets/img/icon-192.png">
+  <link rel="preload" href="assets/fonts/Inter-Regular.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/Inter-ExtraBold.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/landing.css">
+  <script>
+    // Links shown as buttons. Leave a value empty to hide its button.
+    window.SHARELESS_LINKS = {
+      video: '',    // YouTube demo video
+      devpost: '',  // Devpost project page (with the APK download)
+    };
+  </script>
+</head>
+<body class="overflow-x-clip bg-paper font-sans text-ink antialiased dark:bg-night dark:text-fog">
+
+  <a href="#main" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-lg focus:bg-ink focus:px-4 focus:py-2 focus:text-paper">Skip to content</a>
+
+  <!-- Header -->
+  <header class="sticky top-0 z-40 border-b border-line/70 bg-paper/85 backdrop-blur-md dark:border-nightline dark:bg-night/85">
+    <nav class="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6" aria-label="Main">
+      <a href="#top" class="flex items-center gap-2.5 font-bold tracking-tight">
+        <img src="assets/img/icon-192.png" alt="" width="32" height="32" class="h-8 w-8 rounded-lg">
+        <span class="text-lg">ShareLess</span>
+      </a>
+      <div class="hidden items-center gap-7 text-sm font-medium text-muted md:flex dark:text-fogmuted">
+        <a href="#how" class="hover:text-ink dark:hover:text-fog">How it works</a>
+        <a href="#hybrid" class="hover:text-ink dark:hover:text-fog">Hybrid AI</a>
+        <a href="#finds" class="hover:text-ink dark:hover:text-fog">What it finds</a>
+        <a href="#privacy" class="hover:text-ink dark:hover:text-fog">Privacy</a>
+      </div>
+      <a href="https://github.com/anjaneykumar7/SafeShare_AI" class="inline-flex items-center gap-2 rounded-full border border-ink/15 px-3.5 py-1.5 text-sm font-semibold hover:bg-ink hover:text-paper dark:border-fog/20 dark:hover:bg-fog dark:hover:text-ink">
+        <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="currentColor"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+        <span>Source</span>
+      </a>
+    </nav>
+  </header>
+
+  <main id="main">
+
+    <!-- Hero -->
+    <section id="top" class="mx-auto grid max-w-6xl items-center gap-12 px-4 pb-16 pt-12 sm:px-6 lg:grid-cols-[1.05fr_1fr] lg:gap-16 lg:pb-24 lg:pt-20">
+      <div>
+        <p class="inline-flex flex-wrap items-center gap-x-2 gap-y-1 rounded-full bg-ink px-3.5 py-1.5 text-xs font-semibold text-paper dark:bg-fog dark:text-ink">
+          <span class="h-1.5 w-1.5 rounded-full bg-marker" aria-hidden="true"></span>
+          #BuildHybridAI 2026 · Firebase AI Logic
+        </p>
+        <h1 class="mt-6 text-[2.6rem] font-extrabold leading-[1.04] tracking-tight sm:text-6xl lg:text-[4.1rem]" aria-label="Share the picture, not the details.">
+          <span aria-hidden="true">Share the <span class="marker">picture</span>,<br class="hidden sm:block"> not the <span class="redact">details</span>.</span>
+        </h1>
+        <p class="mt-6 max-w-xl text-lg leading-relaxed text-muted dark:text-fogmuted">
+          ShareLess finds ID numbers, addresses, faces and secrets in screenshots, photos and PDFs, then burns black bars into the pixels before you share. <strong class="font-semibold text-ink dark:text-fog">Gemini Nano does the checking on your phone</strong>, so the original never leaves it.
+        </p>
+        <div class="mt-8 flex flex-wrap gap-3">
+          <a data-link="devpost" class="hidden inline-flex items-center gap-2 rounded-full bg-ink px-6 py-3.5 text-sm font-semibold text-paper shadow-sm hover:bg-black dark:bg-fog dark:text-ink dark:hover:bg-white">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0-4.5-4.5M12 15l4.5-4.5M4 19h16"/></svg>
+            Get the Android app
+          </a>
+          <a data-link="video" class="hidden inline-flex items-center gap-2 rounded-full border border-ink/15 bg-white/60 px-6 py-3.5 text-sm font-semibold hover:border-ink/40 dark:border-fog/20 dark:bg-white/5 dark:hover:border-fog/50">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 5.5v13l11-6.5z"/></svg>
+            Watch the demo
+          </a>
+          <a href="#how" class="inline-flex items-center gap-2 rounded-full border border-ink/15 bg-white/60 px-6 py-3.5 text-sm font-semibold hover:border-ink/40 dark:border-fog/20 dark:bg-white/5 dark:hover:border-fog/50">
+            See how it works
+            <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14m0 0-6-6m6 6 6-6"/></svg>
+          </a>
+        </div>
+        <ul class="mt-9 grid max-w-xl grid-cols-1 gap-x-6 gap-y-2.5 text-sm font-medium sm:grid-cols-2">
+          <li class="flex items-start gap-2"><svg class="mt-0.5 shrink-0" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="9" class="fill-marker"/><path d="m6 10.2 2.6 2.6L14 7.4" fill="none" stroke="#151513" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Works offline, also in airplane mode</li>
+          <li class="flex items-start gap-2"><svg class="mt-0.5 shrink-0" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="9" class="fill-marker"/><path d="m6 10.2 2.6 2.6L14 7.4" fill="none" stroke="#151513" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Bars burned into the pixels</li>
+          <li class="flex items-start gap-2"><svg class="mt-0.5 shrink-0" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="9" class="fill-marker"/><path d="m6 10.2 2.6 2.6L14 7.4" fill="none" stroke="#151513" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Cloud only for text you approve</li>
+          <li class="flex items-start gap-2"><svg class="mt-0.5 shrink-0" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="9" class="fill-marker"/><path d="m6 10.2 2.6 2.6L14 7.4" fill="none" stroke="#151513" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>No account, no ads, no analytics</li>
+        </ul>
+      </div>
+
+      <!-- Interactive before / after -->
+      <figure class="relative mx-auto w-full max-w-md">
+        <div class="absolute -inset-x-2 -inset-y-6 -z-10 rounded-[3rem] sm:-inset-6 bg-gradient-to-br from-marker/35 via-transparent to-transparent blur-2xl dark:from-marker/15" aria-hidden="true"></div>
+        <div class="rounded-[1.75rem] bg-white/80 p-3 shadow-[0_30px_80px_-30px_rgba(21,21,19,.45)] ring-1 ring-black/5 dark:bg-night2 dark:ring-white/10">
+          <div class="flex items-center justify-between px-2 pb-2.5 pt-1 text-xs font-semibold">
+            <span class="flex items-center gap-1.5"><span class="h-2 w-2 rounded-full bg-[#D2432F]" aria-hidden="true"></span>Before</span>
+            <span class="font-medium text-muted dark:text-fogmuted">Drag to compare</span>
+            <span class="flex items-center gap-1.5">After<span class="h-2 w-2 rounded-full bg-[#2E8B57]" aria-hidden="true"></span></span>
+          </div>
+
+          <div id="ba" class="ba relative cursor-ew-resize select-none overflow-hidden rounded-2xl ring-1 ring-black/5" style="--pos: 50%">
+            <!-- Before -->
+            <div class="doc">
+              <div class="doc-head">
+                <p class="doc-title">Aadhaar enrolment letter</p>
+                <p class="doc-specimen">SPECIMEN · synthetic data, not a real person</p>
+              </div>
+              <div class="doc-body">
+                <p>Enrolment No.: 1234/56789/01234</p>
+                <p class="mt-3 text-muted">To</p>
+                <p class="font-semibold">Priya Sharma</p>
+                <p>C/O Ramesh Sharma</p>
+                <p>12 Lake Road, Kothrud</p>
+                <p>Pune, Maharashtra 411038</p>
+                <p class="mt-2">Mobile: 98765 43210</p>
+                <hr class="my-3 border-black/10">
+                <div class="flex items-start gap-3">
+                  <div class="doc-photo" aria-hidden="true"><svg viewBox="0 0 40 48" class="h-full w-full"><rect width="40" height="48" fill="#E9E6DD"/><circle cx="20" cy="18" r="8" fill="#B9B4A7"/><path d="M5 48c1-10 7-15 15-15s14 5 15 15z" fill="#B9B4A7"/></svg></div>
+                  <div>
+                    <p class="font-semibold">Priya Sharma</p>
+                    <p>DOB: 12/08/1994</p>
+                    <p>FEMALE</p>
+                  </div>
+                </div>
+                <p class="mt-4 text-center text-muted">Your Aadhaar No.:</p>
+                <p class="doc-number">1234 5678 9012</p>
+                <p class="mt-2 text-center text-[10px] text-muted">Keep this letter safe. Do not share it.</p>
+              </div>
+            </div>
+            <!-- After: same letter, details blacked out -->
+            <div class="doc ba-after absolute inset-0" aria-hidden="true">
+              <div class="doc-head">
+                <p class="doc-title">Aadhaar enrolment letter</p>
+                <p class="doc-specimen">SPECIMEN · synthetic data, not a real person</p>
+              </div>
+              <div class="doc-body">
+                <p>Enrolment No.: <span class="bar">1234/56789/01234</span></p>
+                <p class="mt-3 text-muted">To</p>
+                <p class="font-semibold"><span class="bar">Priya Sharma</span></p>
+                <p>C/O <span class="bar">Ramesh Sharma</span></p>
+                <p><span class="bar">12 Lake Road, Kothrud</span></p>
+                <p><span class="bar">Pune, Maharashtra 411038</span></p>
+                <p class="mt-2">Mobile: <span class="bar">98765 43210</span></p>
+                <hr class="my-3 border-black/10">
+                <div class="flex items-start gap-3">
+                  <div class="doc-photo bg-ink"></div>
+                  <div>
+                    <p class="font-semibold"><span class="bar">Priya Sharma</span></p>
+                    <p>DOB: <span class="bar">12/08/1994</span></p>
+                    <p>FEMALE</p>
+                  </div>
+                </div>
+                <p class="mt-4 text-center text-muted">Your Aadhaar No.:</p>
+                <p class="doc-number"><span class="bar">1234 5678 9012</span></p>
+                <p class="mt-2 text-center text-[10px] text-muted">Keep this letter safe. Do not share it.</p>
+              </div>
+            </div>
+            <div class="ba-line pointer-events-none absolute inset-y-0 w-[3px] -translate-x-1/2 bg-ink" aria-hidden="true">
+              <span class="absolute left-1/2 top-1/2 grid h-11 w-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-ink text-paper shadow-lg ring-4 ring-white/70">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 7-5 5 5 5M15 7l5 5-5 5"/></svg>
+              </span>
+            </div>
+          </div>
+
+          <label for="ba-range" class="sr-only">Compare before and after</label>
+          <input id="ba-range" type="range" min="0" max="100" value="50" class="mt-3 block w-full accent-ink dark:accent-marker">
+
+          <figcaption class="flex flex-wrap items-center gap-2 px-1 pb-1 pt-3 text-xs font-semibold">
+            <span class="rounded-md bg-marker px-2 py-1 text-ink">9 found</span>
+            <span class="flex items-center gap-1.5 text-[#D2432F]"><span class="h-1.5 w-1.5 rounded-full bg-current" aria-hidden="true"></span>Critical risk</span>
+            <span class="ml-auto font-medium text-muted dark:text-fogmuted">Aadhaar · names · address · phone · DOB · face</span>
+          </figcaption>
+        </div>
+      </figure>
+    </section>
+
+    <!-- Problem -->
+    <section class="border-y border-line bg-white/50 dark:border-nightline dark:bg-night2/60">
+      <div class="mx-auto max-w-6xl px-4 py-14 sm:px-6 lg:py-16">
+        <div class="grid gap-8 lg:grid-cols-[1fr_1.2fr] lg:items-center">
+          <h2 class="text-3xl font-extrabold tracking-tight sm:text-4xl">Every chat gets <span class="marker">more than you meant</span> to send.</h2>
+          <div>
+            <p class="text-lg leading-relaxed text-muted dark:text-fogmuted">Aadhaar and PAN cards, voter slips, health cards and bank statements go to family groups, landlords and agents every day. Each one carries a number, an address and a face that never needed to be shared.</p>
+            <ul class="mt-6 flex flex-wrap gap-2 text-sm font-medium" aria-label="Documents people share">
+              <li class="chip">Aadhaar card</li>
+              <li class="chip">PAN card</li>
+              <li class="chip">Voter slip</li>
+              <li class="chip">ABHA health card</li>
+              <li class="chip">Bank statement</li>
+              <li class="chip">Passport</li>
+              <li class="chip">Screenshots with API keys</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section id="how" class="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6 lg:py-28">
+      <p class="eyebrow">How it works</p>
+      <h2 class="mt-3 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-5xl">Four steps, all on your phone.</h2>
+      <ol class="mt-12 grid grid-cols-2 gap-x-4 gap-y-12 sm:gap-x-8 lg:grid-cols-4">
+        <li>
+          <div class="phone"><img src="assets/img/home.webp" alt="ShareLess home screen with buttons to choose a photo, a PDF or the camera" width="390" height="844" loading="lazy"></div>
+          <p class="step-num">1</p>
+          <h3 class="step-title">Pick what you want to share</h3>
+          <p class="step-text">A screenshot, photo, PDF or pasted text. Or try a sample made of fake data.</p>
+        </li>
+        <li>
+          <div class="phone"><img src="assets/img/results.webp" alt="Results: 8 details found on a specimen Aadhaar letter, critical risk" width="390" height="844" loading="lazy"></div>
+          <p class="step-num">2</p>
+          <h3 class="step-title">It reads and checks it on the phone</h3>
+          <p class="step-text">OCR, face and QR detection, 25 detectors with checksums, and Gemini Nano for names and context.</p>
+        </li>
+        <li>
+          <div class="phone"><img src="assets/img/beforeafter.webp" alt="Before and after slider on the specimen letter, showing black bars over the details" width="390" height="844" loading="lazy"></div>
+          <p class="step-num">3</p>
+          <h3 class="step-title">You stay in control</h3>
+          <p class="step-text">Untick anything, draw over anything else, and compare before and after.</p>
+        </li>
+        <li>
+          <div class="phone"><img src="assets/img/done.webp" alt="Ready to share: 8 blacked out, re-checked, metadata removed" width="390" height="844" loading="lazy"></div>
+          <p class="step-num">4</p>
+          <h3 class="step-title">Burned in, then checked again</h3>
+          <p class="step-text">Pixels are overwritten, metadata removed, and the result is read again before you share.</p>
+        </li>
+      </ol>
+    </section>
+
+    <!-- Hybrid AI -->
+    <section id="hybrid" class="scroll-mt-16 bg-ink text-fog dark:bg-night2">
+      <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
+        <p class="eyebrow text-marker">Firebase AI Logic hybrid inference</p>
+        <h2 class="mt-3 max-w-3xl text-3xl font-extrabold tracking-tight sm:text-5xl">One model. The <span class="marker">mode</span> decides where it runs.</h2>
+        <p class="mt-5 max-w-2xl text-lg leading-relaxed text-fogmuted">Every model call goes through Firebase AI Logic. ShareLess chooses the inference mode for each feature by what the model is allowed to see.</p>
+
+        <div class="mt-12 grid items-stretch gap-4 lg:grid-cols-[1fr_auto_1fr] lg:gap-6">
+          <div class="mode-card">
+            <p class="text-sm font-semibold text-fogmuted">On this phone</p>
+            <p class="mt-1 text-2xl font-bold">Gemini Nano</p>
+            <p class="mode-tag">ONLY_ON_DEVICE</p>
+            <ul class="mode-list">
+              <li>Checks the original document</li>
+              <li>Works offline</li>
+              <li>Never leaves the phone</li>
+            </ul>
+          </div>
+          <div class="flex items-center justify-center">
+            <div class="flex items-center gap-3">
+              <svg class="hidden h-6 w-6 rotate-180 text-fogmuted lg:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg>
+              <div class="rounded-2xl bg-fog px-5 py-4 text-center text-ink shadow-lg">
+                <p class="text-base font-bold">Firebase AI Logic</p>
+                <p class="mt-0.5 text-xs font-semibold text-muted">hybrid inference SDK</p>
+              </div>
+              <svg class="hidden h-6 w-6 text-fogmuted lg:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14m0 0-5-5m5 5-5 5"/></svg>
+            </div>
+          </div>
+          <div class="mode-card">
+            <p class="text-sm font-semibold text-fogmuted">In the cloud</p>
+            <p class="mt-1 text-2xl font-bold">Gemini 3.5 Flash-Lite</p>
+            <p class="mode-tag">PREFER_IN_CLOUD</p>
+            <ul class="mode-list">
+              <li>Only blacked-out text, after you approve it</li>
+              <li>Falls back to Gemini Nano when offline</li>
+              <li>Each answer shows where it ran</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="mt-12 overflow-x-auto rounded-2xl ring-1 ring-white/10">
+          <table class="w-full min-w-[640px] text-left text-sm">
+            <caption class="sr-only">Inference mode for each feature</caption>
+            <thead class="bg-white/5 text-xs uppercase tracking-wider text-fogmuted">
+              <tr><th scope="col" class="px-5 py-3.5 font-semibold">Feature</th><th scope="col" class="px-5 py-3.5 font-semibold">What the model sees</th><th scope="col" class="px-5 py-3.5 font-semibold">Mode</th><th scope="col" class="px-5 py-3.5 font-semibold">Runs on</th></tr>
+            </thead>
+            <tbody class="divide-y divide-white/10">
+              <tr><td class="px-5 py-4 font-semibold">Find names and context the rules miss</td><td class="px-5 py-4 text-fogmuted">The original document</td><td class="px-5 py-4"><code class="code">ONLY_ON_DEVICE</code></td><td class="px-5 py-4 text-fogmuted">Gemini Nano, offline too</td></tr>
+              <tr><td class="px-5 py-4 font-semibold">Summary and questions, no consent</td><td class="px-5 py-4 text-fogmuted">Blacked-out text</td><td class="px-5 py-4"><code class="code">ONLY_ON_DEVICE</code></td><td class="px-5 py-4 text-fogmuted">Gemini Nano</td></tr>
+              <tr><td class="px-5 py-4 font-semibold">Summary and questions, approved</td><td class="px-5 py-4 text-fogmuted">The exact blacked-out text you approved</td><td class="px-5 py-4"><code class="code">PREFER_IN_CLOUD</code></td><td class="px-5 py-4 text-fogmuted">Gemini 3.5 Flash-Lite; Gemini Nano when offline</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="mt-8 grid gap-4 md:grid-cols-3">
+          <div class="note">
+            <p class="font-semibold text-fog">Why not the default mode?</p>
+            <p class="mt-1.5">With <code class="code">PREFER_ON_DEVICE</code>, a phone without Gemini Nano would quietly send the original document to the cloud. Each feature uses the strictest mode its data allows.</p>
+          </div>
+          <div class="note">
+            <p class="font-semibold text-fog">Firebase App Check on every cloud call</p>
+            <p class="mt-1.5">Cloud requests use limited-use App Check tokens, so only the real app can reach the model.</p>
+          </div>
+          <div class="note">
+            <p class="font-semibold text-fog">Where it lives in the code</p>
+            <p class="mt-1.5">Android: <a class="link" href="https://github.com/anjaneykumar7/SafeShare_AI/blob/master/android/app/src/main/kotlin/app/shareless/MainActivity.kt">MainActivity.kt</a> (<code class="code">firebase-ai</code> + <code class="code">firebase-ai-ondevice</code>). Web: <a class="link" href="https://github.com/anjaneykumar7/SafeShare_AI/blob/master/web/shareless_bridge.js">shareless_bridge.js</a> (Firebase JS SDK).</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- What it finds -->
+    <section id="finds" class="mx-auto max-w-6xl scroll-mt-20 px-4 py-20 sm:px-6 lg:py-28">
+      <p class="eyebrow">What it finds</p>
+      <h2 class="mt-3 max-w-3xl text-3xl font-extrabold tracking-tight sm:text-5xl">25 detectors, plus faces and QR codes.</h2>
+      <p class="mt-5 max-w-2xl text-lg leading-relaxed text-muted dark:text-fogmuted">Rules with checksums catch the numbers. Gemini Nano adds what rules can't see, like a name without a label. On two-language Indian cards, it also covers the regional-script copy of a name.</p>
+      <div class="mt-12 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="find-card">
+          <h3 class="find-title">Identity</h3>
+          <ul class="find-list"><li>Aadhaar <span class="find-note">Verhoeff checksum</span></li><li>PAN</li><li>Passport <span class="find-note">incl. MRZ</span></li><li>Driving licence</li><li>Voter ID <span class="find-note">EPIC</span></li><li>ABHA health ID</li><li>Face photos</li><li>QR codes and barcodes</li></ul>
+        </div>
+        <div class="find-card">
+          <h3 class="find-title">Personal</h3>
+          <ul class="find-list"><li>Names</li><li>Date of birth</li><li>Address</li><li>Phone number</li><li>Email</li></ul>
+        </div>
+        <div class="find-card">
+          <h3 class="find-title">Financial</h3>
+          <ul class="find-list"><li>Payment cards <span class="find-note">Luhn checksum</span></li><li>Bank accounts</li><li>IFSC codes</li><li>UPI IDs</li></ul>
+        </div>
+        <div class="find-card">
+          <h3 class="find-title">Credentials and secrets</h3>
+          <ul class="find-list"><li>API keys and tokens</li><li>JSON Web Tokens</li><li>Passwords</li><li>Private keys</li><li>Connection strings</li></ul>
+        </div>
+        <div class="find-card">
+          <h3 class="find-title">Network and location</h3>
+          <ul class="find-list"><li>Private URLs</li><li>IP addresses</li><li>GPS coordinates</li></ul>
+        </div>
+        <div class="find-card">
+          <h3 class="find-title">Medical and legal</h3>
+          <ul class="find-list"><li>Patient identifiers</li><li>Legal case numbers</li></ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Privacy -->
+    <section id="privacy" class="scroll-mt-16 border-t border-line bg-white/50 dark:border-nightline dark:bg-night2/60">
+      <div class="mx-auto max-w-6xl px-4 py-20 sm:px-6 lg:py-28">
+        <p class="eyebrow">Privacy by design</p>
+        <h2 class="mt-3 max-w-3xl text-3xl font-extrabold tracking-tight sm:text-5xl">Blacked out for real, not just covered.</h2>
+        <div class="mt-12 grid gap-x-10 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+          <div><p class="priv-icon" aria-hidden="true">01</p><h3 class="priv-title">The original stays on the phone</h3><p class="priv-text">Reading, detection and Gemini Nano all run on the device. Nothing is uploaded to check a document.</p></div>
+          <div><p class="priv-icon" aria-hidden="true">02</p><h3 class="priv-title">Cloud only with your consent</h3><p class="priv-text">You see the exact blacked-out text first. Consent is tied to that text by a SHA-256 digest and checked again at the network boundary.</p></div>
+          <div><p class="priv-icon" aria-hidden="true">03</p><h3 class="priv-title">Burned into the pixels</h3><p class="priv-text">The pixels under each bar are overwritten. PDFs are rebuilt as images with no text layer, fonts or metadata, so nothing can be copied out.</p></div>
+          <div><p class="priv-icon" aria-hidden="true">04</p><h3 class="priv-title">Metadata removed</h3><p class="priv-text">EXIF, GPS location, colour profiles and hidden text chunks are stripped from every image you export.</p></div>
+          <div><p class="priv-icon" aria-hidden="true">05</p><h3 class="priv-title">Checked again after</h3><p class="priv-text">The finished image is read again with OCR and re-scanned, so a missed detail shows up before you share.</p></div>
+          <div><p class="priv-icon" aria-hidden="true">06</p><h3 class="priv-title">No account, no tracking</h3><p class="priv-text">No sign-in, no ads and no analytics SDKs. The rules engine works on any phone, fully offline.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Built with -->
+    <section class="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+      <dl class="grid grid-cols-2 gap-6 border-b border-line pb-12 lg:grid-cols-4 dark:border-nightline">
+        <div><dt class="text-sm font-medium text-muted dark:text-fogmuted">Automated tests</dt><dd class="mt-1 text-4xl font-extrabold tracking-tight">127</dd></div>
+        <div><dt class="text-sm font-medium text-muted dark:text-fogmuted">Detectors</dt><dd class="mt-1 text-4xl font-extrabold tracking-tight">25</dd></div>
+        <div><dt class="text-sm font-medium text-muted dark:text-fogmuted">Platforms</dt><dd class="mt-1 text-4xl font-extrabold tracking-tight">3</dd><dd class="text-sm text-muted dark:text-fogmuted">Android, web, iOS</dd></div>
+        <div><dt class="text-sm font-medium text-muted dark:text-fogmuted">Real personal data in the repo</dt><dd class="mt-1 text-4xl font-extrabold tracking-tight">0</dd></div>
+      </dl>
+      <div class="mt-10 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <p class="text-sm font-semibold uppercase tracking-wider text-muted dark:text-fogmuted">Built with</p>
+        <ul class="flex flex-wrap gap-2 text-sm font-medium">
+          <li class="chip">Flutter</li>
+          <li class="chip">Firebase AI Logic</li>
+          <li class="chip">Gemini Nano</li>
+          <li class="chip">Gemini 3.5 Flash-Lite</li>
+          <li class="chip">Firebase App Check</li>
+          <li class="chip">ML Kit</li>
+          <li class="chip">Tesseract.js</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="px-4 pb-20 sm:px-6">
+      <div class="mx-auto max-w-6xl overflow-hidden rounded-[2rem] bg-ink px-6 py-14 text-center text-fog sm:px-12 sm:py-20 dark:bg-night2 dark:ring-1 dark:ring-white/10">
+        <img src="assets/img/icon-192.png" alt="" width="72" height="72" class="mx-auto h-16 w-16 rounded-2xl ring-1 ring-white/10" loading="lazy">
+        <h2 class="mx-auto mt-6 max-w-2xl text-3xl font-extrabold tracking-tight sm:text-5xl">Share the picture.<br>Not the <span class="redact redact-light">details</span>.</h2>
+        <p class="mx-auto mt-5 max-w-xl text-lg text-fogmuted">Free, open source under Apache 2.0, and built to work without an account.</p>
+        <div class="mt-9 flex flex-wrap justify-center gap-3">
+          <a data-link="devpost" class="hidden inline-flex items-center gap-2 rounded-full bg-marker px-6 py-3.5 text-sm font-semibold text-ink hover:bg-[#ffe27a]">Get the Android app</a>
+          <a data-link="video" class="hidden inline-flex items-center gap-2 rounded-full border border-white/20 px-6 py-3.5 text-sm font-semibold hover:border-white/50">Watch the demo</a>
+          <a href="https://github.com/anjaneykumar7/SafeShare_AI" class="inline-flex items-center gap-2 rounded-full border border-white/20 px-6 py-3.5 text-sm font-semibold hover:border-white/50">View the source on GitHub</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-line dark:border-nightline">
+    <div class="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-8 text-sm text-muted sm:px-6 md:flex-row md:items-center md:justify-between dark:text-fogmuted">
+      <p>Built for #BuildHybridAI 2026 · Apache 2.0</p>
+      <p>Every document shown here is synthetic. This page loads no third-party scripts, fonts or trackers.</p>
+    </div>
+  </footer>
+
+  <script>
+    (function () {
+      // Buttons with a link configured above.
+      var links = window.SHARELESS_LINKS || {};
+      document.querySelectorAll('[data-link]').forEach(function (a) {
+        var url = links[a.getAttribute('data-link')];
+        if (url) { a.href = url; a.classList.remove('hidden'); }
+      });
+
+      // Before / after comparison: drag on the letter, or use the slider.
+      var ba = document.getElementById('ba');
+      var range = document.getElementById('ba-range');
+      var touched = false;
+      function set(v) {
+        v = Math.max(0, Math.min(100, v));
+        ba.style.setProperty('--pos', v + '%');
+        range.value = Math.round(v);
+      }
+      function at(e) {
+        var r = ba.getBoundingClientRect();
+        return (e.clientX - r.left) / r.width * 100;
+      }
+      var dragging = false;
+      range.addEventListener('input', function () { touched = true; set(+range.value); });
+      ba.addEventListener('pointerdown', function (e) {
+        touched = true; dragging = true;
+        try { ba.setPointerCapture(e.pointerId); } catch (err) {}
+        set(at(e));
+      });
+      ba.addEventListener('pointermove', function (e) { if (dragging) set(at(e)); });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) {
+        ba.addEventListener(t, function () { dragging = false; });
+      });
+
+      // A short sweep shows that the letter can be compared.
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        set(100);
+        var start = null;
+        setTimeout(function () {
+          requestAnimationFrame(function step(ts) {
+            if (touched) return;
+            if (start === null) start = ts;
+            var p = Math.min(1, (ts - start) / 1600);
+            var ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+            set(100 - ease * 62);
+            if (p < 1) requestAnimationFrame(step);
+          });
+        }, 1400);
+      } else {
+        set(38);
+      }
+    })();
+  </script>
+</body>
+</html>
