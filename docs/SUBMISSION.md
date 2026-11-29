@@ -51,7 +51,7 @@ All code was written between 25 and 30 November 2026. There is no pre-existing c
 
 ## Testing instructions
 
-1. Download the APK from the Google Drive link on this page and install it (allow installs from your browser or file manager).
+1. Download the APK from the link on this page and install it (allow installs from your browser or file manager).
 2. Open it, skip the intro, and tap **Try a sample** for synthetic documents, or choose any screenshot.
 3. On a phone with Gemini Nano, **Privacy** shows "Gemini Nano" under *On this phone*; tap **Download** if offered. Detection then runs on the phone, also in airplane mode.
 4. After a scan, tap **Black out**, then **Summarize**. Under *Longer summary from Cloud AI*, tap **Review** to see the consent screen with the exact blacked-out text. The answer is labelled with where it ran.
