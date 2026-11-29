@@ -23,7 +23,8 @@ class PrivacyPage extends StatelessWidget {
       builder: (d) => AlertDialog(
         title: const Text('Delete all local data?'),
         content: const Text(
-            'Clears history, library items, AI request log and the open document. Files already shared outside the app are not affected.'),
+          'Clears history, library items, AI request log and the open document. Files already shared outside the app are not affected.',
+        ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(d, false), child: const Text('Cancel')),
           FilledButton(onPressed: () => Navigator.pop(d, true), child: const Text('Delete')),
@@ -45,7 +46,7 @@ class PrivacyPage extends StatelessWidget {
     final ai = context.watch<AiGateway>().state;
     final library = context.watch<LibraryStore>().state;
     return Scaffold(
-      appBar: AppBar(title: const Text('AI & Privacy'), centerTitle: false),
+      appBar: AppBar(title: const Text('Privacy')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, 32),
         children: [
@@ -53,188 +54,95 @@ class PrivacyPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const SectionHeader('Hybrid AI processing', padding: EdgeInsets.fromLTRB(0, 4, 0, 10)),
-                SurfaceCard(
-                  onTap: () => context.push(Routes.aiDashboard),
-                  child: Row(
-                    children: [
-                      IconWell(
-                        icon: Icons.smartphone_rounded,
-                        color: AppColors.safe,
-                        background: context.palette.safeBg,
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('On-device AI', style: context.text.titleSmall),
-                            Text(
-                              ai.onDevice.available
-                                  ? '${ai.onDevice.provider?.label}: private, offline analysis'
-                                  : 'Not available here: deterministic rules + ${ai.ocrAvailable ? 'local OCR' : 'manual redaction'}',
-                              style: context.text.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(ai.onDevice.available ? Icons.check_circle_rounded : Icons.info_outline_rounded,
-                          color: ai.onDevice.available ? AppColors.safe : AppColors.warning),
-                    ],
-                  ),
+                GroupCard(
+                  title: 'AI',
+                  children: [
+                    SettingRow(
+                      title: 'On this phone',
+                      value: ai.onDevice.available ? shortProvider(ai.onDevice.provider?.label) : 'Not available',
+                      onTap: () => context.push(Routes.aiDashboard),
+                    ),
+                    SettingRow(
+                      title: 'Cloud',
+                      value: s.localOnlyMode ? 'Off' : (ai.cloudReady ? 'Asks each time' : 'Not set up'),
+                      onTap: () => context.push(Routes.aiDashboard),
+                    ),
+                    SwitchRow(title: 'Never use the cloud', value: s.localOnlyMode, onChanged: settings.setLocalOnly),
+                    SwitchRow(
+                      title: 'Use phone AI to find more',
+                      value: s.useOnDeviceAiForDetection,
+                      onChanged: settings.setUseOnDeviceAi,
+                    ),
+                  ],
                 ),
                 if (ai.onDevice.status == 'downloadable' || ai.onDevice.status == 'downloading') ...[
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 10),
                   ModelDownloadCard(status: ai.onDevice.status!),
                 ],
-                const SizedBox(height: 8),
-                SurfaceCard(
-                  onTap: () => context.push(Routes.aiDashboard),
-                  child: Row(
-                    children: [
-                      const IconWell(icon: Icons.cloud_outlined),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text('Cloud AI (Firebase AI Logic)', style: context.text.titleSmall),
-                            Text(
-                              ai.cloudReady
-                                  ? 'Deeper summaries and Q&A on sanitized text only'
-                                  : 'Not configured in this build',
-                              style: context.text.bodySmall,
-                            ),
-                          ],
-                        ),
-                      ),
-                      Icon(ai.cloudReady ? Icons.check_circle_rounded : Icons.remove_circle_outline,
-                          color: ai.cloudReady ? AppColors.safe : context.palette.muted),
-                    ],
-                  ),
-                ),
-                const SectionHeader('Cloud processing control'),
-                SurfaceCard(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  child: Column(
-                    children: [
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        value: s.localOnlyMode,
-                        onChanged: settings.setLocalOnly,
-                        title: const Text('Local-only mode'),
-                        subtitle: const Text('Never make cloud requests, even with consent'),
-                      ),
-                      const Divider(),
-                      const _LockedRow('Always ask before using cloud AI'),
-                      const _LockedRow('Never send original content'),
-                      const _LockedRow('Send only sanitized, approved text'),
-                      const _LockedRow('No advertising or tracking SDKs'),
-                    ],
-                  ),
-                ),
-                const SectionHeader('Detection'),
-                SurfaceCard(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  child: Column(
-                    children: [
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        value: s.useOnDeviceAiForDetection,
-                        onChanged: settings.setUseOnDeviceAi,
-                        title: const Text('Use on-device AI for detection'),
-                        subtitle: const Text('Only when a local model is available'),
-                      ),
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        value: s.developerMode,
-                        onChanged: settings.setDeveloperMode,
-                        title: const Text('Developer privacy mode'),
-                        subtitle: const Text('.env secrets and high-entropy tokens'),
-                      ),
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Detection preferences'),
-                        subtitle: Text(s.disabledCategories.isEmpty
-                            ? 'All categories enabled'
-                            : '${s.disabledCategories.length} categor${s.disabledCategories.length == 1 ? 'y' : 'ies'} off'),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () => context.push(Routes.detectionPrefs),
-                      ),
-                    ],
-                  ),
-                ),
-                const SectionHeader('Retention & storage'),
-                SurfaceCard(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                  child: Column(
-                    children: [
-                      SwitchListTile(
-                        contentPadding: EdgeInsets.zero,
-                        value: s.keepHistory,
-                        onChanged: settings.setKeepHistory,
-                        title: const Text('Keep activity history'),
-                        subtitle: const Text('Metadata only: file name, counts, timestamps'),
-                      ),
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Library'),
-                        subtitle: Text('${library.items.length} redacted item(s) · ${formatBytes(library.totalBytes)}'),
-                        trailing: TextButton(
-                          onPressed: library.items.isEmpty ? null : () => context.read<LibraryStore>().clear(),
-                          child: const Text('Clear'),
-                        ),
-                      ),
-                      const ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: Text('Session documents'),
-                        subtitle: Text('Kept in memory only and cleared on finish or restart; temp files cleaned on startup'),
-                      ),
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        title: const Text('Delete all local data', style: TextStyle(color: AppColors.risk)),
-                        leading: const Icon(Icons.delete_forever_outlined, color: AppColors.risk),
-                        onTap: () => _clearAll(context),
-                      ),
-                    ],
-                  ),
-                ),
-                const SectionHeader('Appearance'),
-                SegmentedButton<ThemeMode>(
-                  showSelectedIcon: false,
-                  segments: const [
-                    ButtonSegment(value: ThemeMode.system, label: Text('System'), icon: Icon(Icons.brightness_auto_outlined)),
-                    ButtonSegment(value: ThemeMode.light, label: Text('Light'), icon: Icon(Icons.light_mode_outlined)),
-                    ButtonSegment(value: ThemeMode.dark, label: Text('Dark'), icon: Icon(Icons.dark_mode_outlined)),
+                GroupCard(
+                  title: 'Finding',
+                  children: [
+                    SwitchRow(
+                      title: 'Code secrets (.env, tokens)',
+                      value: s.developerMode,
+                      onChanged: settings.setDeveloperMode,
+                    ),
+                    SettingRow(
+                      title: 'What to look for',
+                      value: s.disabledCategories.isEmpty ? 'Everything' : '${s.disabledCategories.length} off',
+                      onTap: () => context.push(Routes.detectionPrefs),
+                    ),
                   ],
-                  selected: {s.themeMode},
-                  onSelectionChanged: (v) => settings.setThemeMode(v.first),
                 ),
-                const SectionHeader('More'),
-                SurfaceCard(
-                  padding: EdgeInsets.zero,
-                  child: Column(
-                    children: [
-                      ListTile(
-                        leading: const Icon(Icons.insights_rounded),
-                        title: const Text('AI processing dashboard'),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () => context.push(Routes.aiDashboard),
+                GroupCard(
+                  title: 'Storage',
+                  children: [
+                    SwitchRow(title: 'Keep history', value: s.keepHistory, onChanged: settings.setKeepHistory),
+                    SettingRow(
+                      title: 'Library',
+                      value: library.items.isEmpty
+                          ? 'Empty'
+                          : '${library.items.length} · ${formatBytes(library.totalBytes)}',
+                      trailing: library.items.isEmpty
+                          ? null
+                          : Padding(
+                              padding: const EdgeInsets.only(left: 4),
+                              child: TextButton(
+                                onPressed: () => context.read<LibraryStore>().clear(),
+                                child: const Text('Clear'),
+                              ),
+                            ),
+                    ),
+                    SettingRow(title: 'Delete everything', color: AppColors.risk, onTap: () => _clearAll(context)),
+                  ],
+                ),
+                const _Group('Look'),
+                SlidingChoice<ThemeMode>(
+                  items: const [(ThemeMode.system, 'System'), (ThemeMode.light, 'Light'), (ThemeMode.dark, 'Dark')],
+                  selected: s.themeMode,
+                  onSelected: settings.setThemeMode,
+                ),
+                GroupCard(
+                  title: 'More',
+                  children: [
+                    SettingRow(title: 'AI activity', onTap: () => context.push(Routes.aiDashboard)),
+                    SettingRow(title: 'What this phone can do', onTap: () => context.push(Routes.compatibility)),
+                    SettingRow(title: 'Help and about', onTap: () => context.push(Routes.about)),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.lock_outline, size: 16, color: context.palette.muted),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Cloud AI always asks first and only gets blacked-out text.',
+                        style: context.text.bodySmall,
                       ),
-                      ListTile(
-                        leading: const Icon(Icons.devices_rounded),
-                        title: const Text('Device compatibility'),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () => context.push(Routes.compatibility),
-                      ),
-                      ListTile(
-                        leading: const Icon(Icons.help_outline_rounded),
-                        title: const Text('Help, privacy policy & about'),
-                        trailing: const Icon(Icons.chevron_right_rounded),
-                        onTap: () => context.push(Routes.about),
-                      ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -245,23 +153,22 @@ class PrivacyPage extends StatelessWidget {
   }
 }
 
-class _LockedRow extends StatelessWidget {
-  const _LockedRow(this.label);
-  final String label;
+/// "Gemini Nano (Android AICore)" -> "Gemini Nano": fits a settings row.
+String shortProvider(String? label) {
+  if (label == null || label.isEmpty) return 'Ready';
+  final i = label.indexOf(' (');
+  return i > 0 ? label.substring(0, i) : label;
+}
+
+class _Group extends StatelessWidget {
+  const _Group(this.title);
+  final String title;
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 10),
-      child: Row(
-        children: [
-          Expanded(child: Text(label, style: context.text.bodyMedium)),
-          const Tooltip(
-            message: 'Privacy invariant: cannot be turned off',
-            child: Icon(Icons.check_circle_rounded, color: AppColors.safe),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.fromLTRB(4, 22, 4, 8),
+      child: Text(title, style: context.text.labelMedium?.copyWith(color: context.palette.muted)),
     );
   }
 }

@@ -83,12 +83,50 @@
     return out;
   }
 
+  // True when word b mostly lies on a word already in the list.
+  function covered(list, b) {
+    var area = Math.max(1, (b.x1 - b.x0) * (b.y1 - b.y0));
+    return list.some(function (a) {
+      var w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0);
+      var h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+      return w > 0 && h > 0 && w * h > 0.3 * area;
+    });
+  }
+
+  // Adds words from a second pass that the first pass did not find, as new
+  // lines (keeping the second pass's line grouping).
+  function mergeMissing(base, extra) {
+    var next = base.reduce(function (m, w) { return Math.max(m, w.l); }, -1) + 1;
+    var lineMap = {};
+    var added = [];
+    extra.forEach(function (w) {
+      if (!w.t || !/[A-Za-z0-9]/.test(w.t) || w.c < 60 || covered(base, w)) return;
+      if (!(w.l in lineMap)) lineMap[w.l] = next++;
+      added.push({ t: w.t, c: w.c, l: lineMap[w.l], x0: w.x0, y0: w.y0, x1: w.x1, y1: w.y1 });
+    });
+    return base.concat(added);
+  }
+
   async function ocr(pngBytes) {
     try {
       var worker = await getWorker();
       var blob = new Blob([pngBytes], { type: 'image/png' });
+      await worker.setParameters({ tessedit_pageseg_mode: '6' });
       var res = await worker.recognize(blob, {}, { blocks: true, text: true });
-      return JSON.stringify({ words: collectWords(res.data || {}) });
+      var words = collectWords(res.data || {});
+      // Automatic page layout skips some large or isolated text, such as the
+      // big Aadhaar number on an e-Aadhaar letter. A sparse-text pass finds
+      // it; only words the first pass missed are added.
+      try {
+        await worker.setParameters({ tessedit_pageseg_mode: '11' });
+        var sparse = await worker.recognize(blob, {}, { blocks: true, text: true });
+        words = mergeMissing(words, collectWords(sparse.data || {}));
+      } catch (e) {
+        /* keep the first pass */
+      } finally {
+        try { await worker.setParameters({ tessedit_pageseg_mode: '6' }); } catch (e) { /* ignore */ }
+      }
+      return JSON.stringify({ words: words });
     } catch (e) {
       return JSON.stringify({ error: String(e && e.message ? e.message : e) });
     }
@@ -111,21 +149,35 @@
     }
   }
 
-  async function aiPrompt(instructions, prompt) {
-    var LM = languageModel();
-    if (!LM) throw new Error('Built-in AI is not available in this browser');
-    var session = await LM.create({
-      initialPrompts: [{ role: 'system', content: instructions }],
+  // All inference goes through Firebase AI Logic. The Firebase JS SDK's
+  // hybrid mode runs the request on Chrome's Gemini Nano; ONLY_ON_DEVICE
+  // means the original document never leaves the browser. The SDK version
+  // matches the one FlutterFire loads, so getApp() returns the app that
+  // Firebase.initializeApp created in Dart.
+  var FIREBASE_JS = 'https://www.gstatic.com/firebasejs/13.3.0/';
+  var onDeviceModel = null;
+
+  async function firebaseOnDeviceModel() {
+    if (onDeviceModel) return onDeviceModel;
+    var appMod = await import(FIREBASE_JS + 'firebase-app.js');
+    var aiMod = await import(FIREBASE_JS + 'firebase-ai.js');
+    var ai = aiMod.getAI(appMod.getApp(), { backend: new aiMod.GoogleAIBackend() });
+    onDeviceModel = aiMod.getGenerativeModel(ai, {
+      mode: aiMod.InferenceMode.ONLY_ON_DEVICE,
+      inCloudParams: { model: 'gemini-3.5-flash-lite' },
     });
-    try {
-      return String(await session.prompt(prompt));
-    } finally {
-      try { session.destroy(); } catch (e) { /* ignore */ }
-    }
+    return onDeviceModel;
   }
 
-  // Creating a session asks Chrome to download its built-in model when the
-  // status is "downloadable". Must be called from a user gesture.
+  async function aiPrompt(instructions, prompt) {
+    var model = await firebaseOnDeviceModel();
+    var result = await model.generateContent((instructions ? instructions + '\n\n' : '') + prompt);
+    return String(result.response.text());
+  }
+
+  // Model download only (no inference): creating a session asks Chrome to
+  // fetch its built-in model when the status is "downloadable". Must be
+  // called from a user gesture.
   function aiDownload() {
     var LM = languageModel();
     if (!LM) return 'unsupported';

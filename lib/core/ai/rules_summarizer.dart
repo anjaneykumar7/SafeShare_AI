@@ -29,7 +29,7 @@ class RulesSummarizer {
     'Medical record': ['patient', 'diagnosis', 'prescribed', 'hospital', 'doctor', 'dr.', 'discharge', 'follow-up',
       'treatment', 'clinic', 'dosage', 'medicine', 'uhid', 'symptoms'],
     'Legal document': ['court', 'petition', 'plaintiff', 'defendant', 'hereby', 'agreement', 'clause', 'case no'],
-    'Identity document': ['government of india', 'date of birth', 'aadhaar', 'passport', 'licence', 'license'],
+    'Identity document': ['government of india', 'date of birth', 'aadhaar', 'passport', 'licence', 'license', 'election commission', 'voter', 'epic', 'abha', 'ayushman'],
     'Developer log': ['error', 'debug', 'info', 'warn', 'exception', 'api', 'stack', '=', 'http'],
     'Email': ['from:', 'to:', 'subject:', 'regards', 'dear'],
     'Chat conversation': [' am', ' pm', 'you:', 'me:', 'sent', 'reply'],

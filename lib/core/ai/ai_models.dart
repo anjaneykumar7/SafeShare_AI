@@ -10,10 +10,10 @@ enum AiMode {
 /// Concrete providers ShareLess can use.
 enum AiProviderKind {
   rules('ShareLess rules engine', AiMode.onDevice, 'Deterministic, no ML model'),
-  chromeBuiltIn('Gemini Nano (Chrome built-in AI)', AiMode.onDevice, 'Runs inside your browser'),
+  chromeBuiltIn('Gemini Nano (Chrome, via Firebase AI Logic)', AiMode.onDevice, 'Runs inside your browser'),
   appleFoundation('Apple Foundation Models', AiMode.onDevice, 'Apple Intelligence on this device'),
-  androidGeminiNano('Gemini Nano (Android AICore)', AiMode.onDevice, 'Runs on this device'),
-  firebaseCloud('Firebase AI Logic (Gemini)', AiMode.cloud, 'Sanitized text only, after your approval');
+  androidGeminiNano('Gemini Nano (via Firebase AI Logic)', AiMode.onDevice, 'Runs on this phone'),
+  firebaseCloud('Gemini (cloud, via Firebase AI Logic)', AiMode.cloud, 'Blacked-out text only, after your approval');
 
   const AiProviderKind(this.label, this.mode, this.description);
   final String label;

@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
@@ -6,6 +7,9 @@ import 'package:share_plus/share_plus.dart';
 import '../../app/theme.dart';
 import '../../core/storage/library_store.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/illustrations.dart';
+import '../../core/widgets/motion.dart';
+import '../document_import/import_actions.dart';
 import '../home/app_shell.dart';
 
 /// Screen 28: library of redacted outputs the user chose to keep.
@@ -42,10 +46,12 @@ class LibraryPage extends StatelessWidget {
                 IconWell(icon: item.isPdf ? Icons.picture_as_pdf_rounded : Icons.notes_rounded, size: 72),
               const SizedBox(height: 16),
               FilledButton.icon(
-                onPressed: () => SharePlus.instance.share(ShareParams(
-                  files: [XFile.fromData(bytes, mimeType: item.mimeType, name: item.name)],
-                  fileNameOverrides: [item.name],
-                )),
+                onPressed: () => SharePlus.instance.share(
+                  ShareParams(
+                    files: [XFile.fromData(bytes, mimeType: item.mimeType, name: item.name)],
+                    fileNameOverrides: [item.name],
+                  ),
+                ),
                 icon: const Icon(Icons.ios_share_rounded),
                 label: const Text('Share'),
               ),
@@ -68,9 +74,23 @@ class LibraryPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Library'), centerTitle: false),
+      appBar: AppBar(title: const Text('Library')),
       body: BlocBuilder<LibraryStore, LibraryState>(
         builder: (context, s) {
+          if (s.items.isEmpty) {
+            return EmptyState(
+              art: const StackedPages(size: 132),
+              title: 'Nothing kept yet',
+              message: s.persistent
+                  ? 'Blacked-out copies you keep show up here.'
+                  : 'Blacked-out copies you keep stay here until you close this tab.',
+              action: OutlinedButton.icon(
+                onPressed: () => ImportActions.pickImage(context, ImageSource.gallery),
+                icon: const Icon(Icons.add_photo_alternate_outlined, size: 20),
+                label: const Text('Choose a photo'),
+              ),
+            );
+          }
           return ListView(
             padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, 24),
             children: [
@@ -78,63 +98,34 @@ class LibraryPage extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    InfoBanner(
-                      icon: Icons.lock_outline_rounded,
-                      title: 'Redacted copies only',
-                      message: s.persistent
-                          ? 'Items are stored in this app\'s private storage, never in your gallery. Originals are never saved.'
-                          : 'On the web, saved items last for this browser session only. Originals are never saved.',
-                      color: AppColors.safe,
-                      background: context.palette.safeBg,
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+                      child: Text(
+                        s.persistent ? 'Only blacked-out copies are kept.' : 'Kept until you close this tab.',
+                        style: context.text.bodySmall,
+                      ),
                     ),
-                    const SizedBox(height: 12),
-                    if (s.items.isEmpty)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 40),
-                        child: EmptyState(
-                          icon: Icons.folder_open_rounded,
-                          title: 'Your library is empty',
-                          message: 'After exporting, choose "Keep redacted copy in Library" to find it here.',
-                        ),
-                      )
-                    else ...[
-                      Text('${s.items.length} item${s.items.length == 1 ? '' : 's'} · ${formatBytes(s.totalBytes)}',
-                          style: context.text.bodySmall),
-                      const SizedBox(height: 8),
-                      for (final item in s.items)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: SurfaceCard(
-                            padding: const EdgeInsets.all(12),
-                            onTap: () => _open(context, item),
-                            child: Row(
-                              children: [
-                                IconWell(
-                                  icon: item.isPdf
-                                      ? Icons.picture_as_pdf_rounded
-                                      : item.isImage
-                                          ? Icons.image_rounded
-                                          : Icons.notes_rounded,
-                                ),
-                                const SizedBox(width: 12),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(item.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
-                                      Text(
-                                        '${DateFormat('d MMM, h:mm a').format(item.createdAt)} · ${formatBytes(item.sizeBytes)} · ${item.redactions} redactions',
-                                        style: context.text.bodySmall,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                item.verified ? StatusPill.safe(context, 'Safe') : StatusPill.warn(context, 'Review'),
-                              ],
+                    Entrance(
+                      child: GroupCard(
+                        title: '${s.items.length} kept',
+                        dividerIndent: 64,
+                        children: [
+                          for (final item in s.items)
+                            DocRow(
+                              icon: item.isPdf
+                                  ? Icons.picture_as_pdf_outlined
+                                  : item.isImage
+                                  ? Icons.image_outlined
+                                  : Icons.notes,
+                              tone: TileTone.redacted,
+                              title: item.name,
+                              subtitle: '${item.redactions} blacked out · ${formatBytes(item.sizeBytes)}',
+                              trailing: DateFormat('d MMM').format(item.createdAt),
+                              onTap: () => _open(context, item),
                             ),
-                          ),
-                        ),
-                    ],
+                        ],
+                      ),
+                    ),
                   ],
                 ),
               ),

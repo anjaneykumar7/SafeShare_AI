@@ -37,16 +37,7 @@ class _ResultsPageState extends State<ResultsPage> {
         }
         final visible = _filter == null ? s.findings : s.findings.where((f) => f.category.group == _filter).toList();
         return Scaffold(
-          appBar: AppBar(
-            title: const Text('Scan Results'),
-            actions: [
-              IconButton(
-                tooltip: 'Privacy risk report',
-                onPressed: () => context.push(Routes.risk),
-                icon: const Icon(Icons.assessment_outlined),
-              ),
-            ],
-          ),
+          appBar: AppBar(title: Text(s.document!.name, maxLines: 1, overflow: TextOverflow.ellipsis)),
           body: SafeArea(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(AppSpacing.page, 4, AppSpacing.page, 24),
@@ -55,30 +46,7 @@ class _ResultsPageState extends State<ResultsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      _SummaryCard(state: s),
-                      const SizedBox(height: 12),
-                      _EngineLine(state: s),
-                      if (groups.isNotEmpty) ...[
-                        const SizedBox(height: 12),
-                        Wrap(
-                          spacing: 8,
-                          runSpacing: 8,
-                          children: [
-                            ChoiceChip(
-                              label: Text('All (${s.findings.length})'),
-                              selected: _filter == null,
-                              onSelected: (_) => setState(() => _filter = null),
-                            ),
-                            for (final e in groups.entries)
-                              ChoiceChip(
-                                avatar: Icon(groupIcon(e.key), size: 18),
-                                label: Text('${e.key.label.split(' ').first} (${e.value})'),
-                                selected: _filter == e.key,
-                                onSelected: (_) => setState(() => _filter = _filter == e.key ? null : e.key),
-                              ),
-                          ],
-                        ),
-                      ],
+                      _Headline(state: s),
                       const SizedBox(height: 14),
                       _DocumentPreview(
                         state: s,
@@ -86,76 +54,80 @@ class _ResultsPageState extends State<ResultsPage> {
                         onPage: (p) => setState(() => _page = p),
                         onTapFinding: (id) => showFindingDetails(context, s.findings.firstWhere((f) => f.id == id)),
                       ),
-                      SectionHeader(
-                        'Detected items',
-                        trailing: s.findings.isEmpty
-                            ? null
-                            : TextButton(
-                                onPressed: () => cubit.setAllSelected(s.selected.length != s.findings.length),
-                                child: Text(s.selected.length == s.findings.length ? 'Keep all' : 'Select all'),
-                              ),
-                      ),
-                      if (s.findings.isEmpty)
-                        InfoBanner(
-                          icon: Icons.verified_user_outlined,
-                          title: 'No sensitive items detected',
-                          message: s.pages.isNotEmpty && s.pages.every((p) => p.text.tokens.isEmpty)
-                              ? 'No text could be recognised. You can still draw redactions manually.'
-                              : 'Automatic detection is not perfect. Review the document and add manual redactions if needed.',
-                          color: AppColors.safe,
-                          background: context.palette.safeBg,
-                        )
-                      else
-                        SurfaceCard(
-                          padding: EdgeInsets.zero,
-                          child: Column(
-                            children: [
-                              for (var i = 0; i < visible.length; i++) ...[
-                                if (i > 0) const Divider(indent: 64),
-                                FindingTile(
-                                  finding: visible[i],
-                                  selected: s.selected.contains(visible[i].id),
-                                  onToggle: () => cubit.toggleFinding(visible[i].id),
-                                  onTap: () => showFindingDetails(context, visible[i]),
-                                ),
-                              ],
-                            ],
-                          ),
+                      const SizedBox(height: 8),
+                      if (groups.length > 1)
+                        TextTabs<CategoryGroup?>(
+                          items: [
+                            (null, 'All ${s.findings.length}'),
+                            for (final e in groups.entries) (e.key, '${_groupName(e.key)} ${e.value}'),
+                          ],
+                          selected: _filter,
+                          onSelected: (g) => setState(() => _filter = g),
                         ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Detection is automated and can miss things. Review mandatory before export.',
-                        textAlign: TextAlign.center,
-                        style: context.text.bodySmall,
-                      ),
+                      if (s.findings.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 16),
+                          child: Text(
+                            s.pages.isNotEmpty && s.pages.every((p) => p.text.tokens.isEmpty)
+                                ? 'No text could be read. Use Edit to cover things by hand.'
+                                : 'Nothing found. Look over the page, and use Edit for anything missed.',
+                            style: context.text.bodyMedium?.copyWith(color: context.palette.muted),
+                          ),
+                        )
+                      else ...[
+                        Row(
+                          children: [
+                            const Spacer(),
+                            TextButton(
+                              onPressed: () => cubit.setAllSelected(s.selected.length != s.findings.length),
+                              child: Text(s.selected.length == s.findings.length ? 'Keep all' : 'Select all'),
+                            ),
+                          ],
+                        ),
+                        for (var i = 0; i < visible.length; i++) ...[
+                          const Divider(),
+                          FindingTile(
+                            finding: visible[i],
+                            selected: s.selected.contains(visible[i].id),
+                            onToggle: () => cubit.toggleFinding(visible[i].id),
+                            onTap: () => showFindingDetails(context, visible[i]),
+                          ),
+                        ],
+                        const Divider(),
+                      ],
+                      const SizedBox(height: 8),
+                      _HowChecked(state: s),
                     ],
                   ),
                 ),
               ],
             ),
           ),
-          bottomNavigationBar: SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(AppSpacing.page, 8, AppSpacing.page, 12),
-              child: ContentWidth(
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: () => context.push(Routes.redact),
-                        icon: const Icon(Icons.edit_outlined),
-                        label: const Text('Review & Edit'),
+          bottomNavigationBar: DecoratedBox(
+            decoration: BoxDecoration(border: Border(top: BorderSide(color: context.palette.border))),
+            child: SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(AppSpacing.page, 10, AppSpacing.page, 12),
+                child: ContentWidth(
+                  child: Row(
+                    children: [
+                      Expanded(
+                        flex: 2,
+                        child: OutlinedButton(
+                          onPressed: () => context.push(Routes.redact),
+                          child: const Text('Edit'),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: GradientButton(
-                        label: 'Apply Redactions',
-                        icon: Icons.auto_fix_high_rounded,
-                        onPressed: () => applyRedactionsAndContinue(context),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        flex: 3,
+                        child: GradientButton(
+                          label: 'Black out ${s.redactionCount}',
+                          onPressed: () => applyRedactionsAndContinue(context),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -166,84 +138,119 @@ class _ResultsPageState extends State<ResultsPage> {
   }
 }
 
-class _SummaryCard extends StatelessWidget {
-  const _SummaryCard({required this.state});
+String _groupName(CategoryGroup g) => switch (g) {
+      CategoryGroup.personal => 'Personal',
+      CategoryGroup.identity => 'ID',
+      CategoryGroup.financial => 'Money',
+      CategoryGroup.credentials => 'Secrets',
+      CategoryGroup.technical => 'Network',
+      CategoryGroup.medicalLegal => 'Medical',
+    };
+
+class _Headline extends StatelessWidget {
+  const _Headline({required this.state});
   final ScanSessionState state;
 
   @override
   Widget build(BuildContext context) {
     final n = state.findings.length;
-    return SurfaceCard(
-      onTap: () => context.push(Routes.risk),
-      child: Row(
-        children: [
-          Icon(n == 0 ? Icons.verified_user_outlined : Icons.gpp_maybe_outlined,
-              size: 40, color: n == 0 ? AppColors.safe : context.colors.primary),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    final style = context.text.headlineMedium;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        Expanded(
+          child: n == 0
+              ? Text('Nothing found', style: style)
+              : Text.rich(
+                  TextSpan(children: [
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.middle,
+                      child: MarkerText('$n', style: style),
+                    ),
+                    TextSpan(text: ' found', style: style),
+                  ]),
+                ),
+        ),
+        if (n > 0)
+          TextButton(
+            onPressed: () => context.push(Routes.risk),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text(n == 0 ? 'Nothing detected' : '$n item${n == 1 ? '' : 's'} detected',
-                    style: context.text.titleLarge?.copyWith(fontSize: 20)),
-                Text(n == 0 ? 'Review the document before sharing' : 'Review and apply redactions',
-                    style: context.text.bodySmall),
+                Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(color: riskColor(state.risk.level), shape: BoxShape.circle),
+                ),
+                const SizedBox(width: 6),
+                Text(state.risk.level.label),
               ],
             ),
           ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              RiskBadge(level: state.risk.level),
-              const SizedBox(height: 4),
-              Text('${state.risk.score}/100', style: context.text.labelSmall),
-            ],
-          ),
-        ],
-      ),
+      ],
     );
   }
 }
 
-class _EngineLine extends StatelessWidget {
-  const _EngineLine({required this.state});
+/// Collapsed by default: which engines ran and the text the phone read.
+class _HowChecked extends StatelessWidget {
+  const _HowChecked({required this.state});
   final ScanSessionState state;
 
   @override
   Widget build(BuildContext context) {
     final ai = state.contextualProvider;
-    final rows = <(IconData, String)>[
-      if (state.ocrEngine != null) (Icons.document_scanner_outlined, 'Text: ${state.ocrEngine}'),
-      if (state.visualEngine != null) (Icons.face_retouching_off_outlined, 'Photos & codes: ${state.visualEngine}'),
-      (Icons.rule_rounded, 'Rules: patterns + Luhn/Verhoeff checksums'),
-      (
-        Icons.memory_rounded,
-        ai != null
-            ? 'Contextual AI: ${ai.label} (on-device) · '
-                '${state.findings.where((f) => f.source == DetectionSource.onDeviceAi).length} added'
-                '${state.aiRejected > 0 ? ', ${state.aiRejected} unverifiable rejected' : ''}'
-            : 'Contextual AI: not used${state.contextualNote != null ? ' (${state.contextualNote})' : ''}'
-      ),
-      (Icons.timer_outlined, 'Analyzed locally in ${(state.analysisMs / 1000).toStringAsFixed(1)} s'),
+    final aiAdded = state.findings.where((f) => f.source == DetectionSource.onDeviceAi).length;
+    final rows = <(String, String)>[
+      if (state.ocrEngine != null) ('Text', state.ocrEngine!),
+      if (state.visualEngine != null) ('Photos, codes', state.visualEngine!),
+      ('Rules', 'Patterns and checksums'),
+      ('AI', ai != null ? '${ai.label}, $aiAdded added' : (state.contextualNote ?? 'Not used')),
+      if (state.aiRejected > 0) ('AI ignored', '${state.aiRejected} unverified'),
+      ('Time', '${(state.analysisMs / 1000).toStringAsFixed(1)} s on this phone'),
     ];
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(color: context.palette.safeBg, borderRadius: BorderRadius.circular(14)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final read = state.isText
+        ? null
+        : [for (final p in state.pages) p.text.text].where((t) => t.trim().isNotEmpty).join('\n\n');
+    return Theme(
+      data: Theme.of(context).copyWith(dividerColor: Colors.transparent),
+      child: ExpansionTile(
+        tilePadding: EdgeInsets.zero,
+        childrenPadding: const EdgeInsets.only(bottom: 12),
+        title: Text('How it was checked', style: context.text.bodyMedium?.copyWith(color: context.palette.muted)),
+        iconColor: context.palette.muted,
+        collapsedIconColor: context.palette.muted,
+        expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           for (final r in rows)
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 2),
+              padding: const EdgeInsets.symmetric(vertical: 3),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(r.$1, size: 16, color: AppColors.safe),
-                  const SizedBox(width: 8),
+                  SizedBox(width: 104, child: Text(r.$1, style: context.text.bodySmall)),
                   Expanded(child: Text(r.$2, style: context.text.bodySmall?.copyWith(color: context.palette.title))),
                 ],
               ),
             ),
+          if (read != null) ...[
+            const SizedBox(height: 12),
+            Text('Text the phone read', style: context.text.bodySmall),
+            const SizedBox(height: 6),
+            Container(
+              constraints: const BoxConstraints(maxHeight: 220),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: context.palette.tint, borderRadius: BorderRadius.circular(6)),
+              child: SingleChildScrollView(
+                child: SelectableText(
+                  read.isEmpty ? '(no text)' : read,
+                  style: const TextStyle(fontFamily: 'monospace', fontSize: 12, height: 1.4),
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 10),
+          Text('Detection can miss things. Look over the page before sharing.', style: context.text.bodySmall),
         ],
       ),
     );
@@ -265,30 +272,15 @@ class _DocumentPreview extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final doc = state.document!;
-    return SurfaceCard(
-      padding: const EdgeInsets.all(12),
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: context.palette.tint,
+        borderRadius: BorderRadius.circular(AppRadii.card),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
-            children: [
-              StatusPill(
-                label: doc.kind.label.toUpperCase(),
-                color: Colors.white,
-                background: doc.kind.label == 'PDF' ? AppColors.risk : context.colors.primary,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(doc.name, maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.titleSmall),
-              ),
-              Text(
-                state.isText ? '${doc.text!.length} chars' : '${state.pages.length} page${state.pages.length == 1 ? '' : 's'}',
-                style: context.text.bodySmall,
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
           if (state.isText)
             ConstrainedBox(
               constraints: const BoxConstraints(maxHeight: 320),
@@ -340,23 +332,23 @@ class PageNavigator extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.only(top: 10),
+      padding: const EdgeInsets.only(top: 4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          IconButton.filledTonal(
+          IconButton(
             tooltip: 'Previous page',
             onPressed: page > 0 ? () => onPage(page - 1) : null,
-            icon: const Icon(Icons.chevron_left_rounded),
+            icon: const Icon(Icons.chevron_left),
           ),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Text('${page + 1} / $count', style: context.text.titleSmall),
+            child: Text('${page + 1} of $count', style: context.text.bodySmall),
           ),
-          IconButton.filledTonal(
+          IconButton(
             tooltip: 'Next page',
             onPressed: page < count - 1 ? () => onPage(page + 1) : null,
-            icon: const Icon(Icons.chevron_right_rounded),
+            icon: const Icon(Icons.chevron_right),
           ),
         ],
       ),
@@ -381,37 +373,33 @@ class FindingTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final f = finding;
+    final strong = f.severity == Severity.high || f.severity == Severity.critical;
     return InkWell(
       onTap: onTap,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+        padding: const EdgeInsets.symmetric(vertical: 8),
         child: Row(
           children: [
-            IconWell(
-              icon: categoryIcon(f.category),
-              size: 40,
-              color: severityColor(f.severity),
-              background: severityColor(f.severity).withValues(alpha: 0.1),
-            ),
-            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(f.category.label, style: context.text.titleSmall),
-                  Text(f.value.isEmpty ? 'Image region on page ${f.pageIndex + 1}' : f.maskedValue,
-                      maxLines: 1, overflow: TextOverflow.ellipsis, style: context.text.bodySmall),
                   const SizedBox(height: 2),
                   Text(
-                    '${f.severity.name} · ${(f.confidence * 100).round()}% · ${f.source.label}'
-                    '${f.checksumVerified ? ' · checksum ✓' : ''}',
-                    style: context.text.labelSmall?.copyWith(color: severityColor(f.severity)),
+                    f.value.isEmpty ? 'On page ${f.pageIndex + 1}' : f.maskedValue,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: context.text.bodySmall?.copyWith(
+                      fontFamily: f.value.isEmpty ? null : 'monospace',
+                      color: strong ? context.palette.title : null,
+                    ),
                   ),
                 ],
               ),
             ),
             Semantics(
-              label: selected ? 'Will be redacted' : 'Will stay visible',
+              label: selected ? 'Will be blacked out' : 'Will stay visible',
               child: Checkbox(value: selected, onChanged: (_) => onToggle()),
             ),
           ],
@@ -454,14 +442,9 @@ class _FindingDetailsState extends State<_FindingDetails> {
         ? '\n'.allMatches(s.textPage!.text.substring(0, f.start)).length + 1
         : null;
     final rows = <(String, String)>[
-      ('Category', f.category.label),
-      ('Group', f.category.group.label),
-      ('Severity', f.severity.name),
-      ('Confidence', '${(f.confidence * 100).round()}% (heuristic estimate)'),
-      ('Detected by', f.source.label),
-      ('Checksum', f.checksumVerified ? 'Verified' : 'Not applicable / not verified'),
-      ('Location', s.isText ? 'Line $line' : 'Page ${f.pageIndex + 1}'),
-      ('Suggested action', 'Blackout (permanent)'),
+      ('Found by', '${f.source.label}${f.checksumVerified ? ', checksum ok' : ''}'),
+      ('Confidence', '${(f.confidence * 100).round()}%'),
+      ('Where', s.isText ? 'Line $line' : 'Page ${f.pageIndex + 1}'),
       if (f.reason != null) ('Why', f.reason!),
     ];
     return SafeArea(
@@ -470,17 +453,11 @@ class _FindingDetailsState extends State<_FindingDetails> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Row(
-              children: [
-                IconWell(icon: categoryIcon(f.category), color: severityColor(f.severity)),
-                const SizedBox(width: 12),
-                Expanded(child: Text(f.category.label, style: context.text.titleLarge)),
-              ],
-            ),
+            Text(f.category.label, style: context.text.titleLarge),
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(color: context.palette.tint, borderRadius: BorderRadius.circular(12)),
+              decoration: BoxDecoration(color: context.palette.tint, borderRadius: BorderRadius.circular(8)),
               child: Row(
                 children: [
                   Expanded(
@@ -491,7 +468,7 @@ class _FindingDetailsState extends State<_FindingDetails> {
                   ),
                   if (f.value.isNotEmpty)
                   IconButton(
-                    tooltip: _reveal ? 'Hide value' : 'Reveal value (on this device only)',
+                    tooltip: _reveal ? 'Hide' : 'Show',
                     onPressed: () => setState(() => _reveal = !_reveal),
                     icon: Icon(_reveal ? Icons.visibility_off_outlined : Icons.visibility_outlined),
                   ),
@@ -505,21 +482,19 @@ class _FindingDetailsState extends State<_FindingDetails> {
                 child: Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SizedBox(width: 130, child: Text(r.$1, style: context.text.bodySmall)),
+                    SizedBox(width: 104, child: Text(r.$1, style: context.text.bodySmall)),
                     Expanded(child: Text(r.$2, style: context.text.bodyMedium)),
                   ],
                 ),
               ),
             const SizedBox(height: 16),
             selected
-                ? OutlinedButton.icon(
+                ? OutlinedButton(
                     onPressed: () => context.read<ScanSessionCubit>().toggleFinding(f.id),
-                    icon: const Icon(Icons.visibility_outlined),
-                    label: const Text('Keep visible (not sensitive)'),
+                    child: const Text('Keep visible'),
                   )
                 : GradientButton(
-                    label: 'Redact this item',
-                    icon: Icons.format_color_fill_rounded,
+                    label: 'Black this out',
                     onPressed: () => context.read<ScanSessionCubit>().toggleFinding(f.id),
                   ),
           ],

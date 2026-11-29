@@ -8,6 +8,7 @@ import 'package:google_mlkit_text_recognition/google_mlkit_text_recognition.dart
 import 'package:path_provider/path_provider.dart';
 
 import '../ai/ai_models.dart';
+import '../ai/cloud_ai_service.dart' show FirebaseSetup;
 import 'platform_services.dart';
 
 const _tempPrefix = 'ss_tmp_';
@@ -131,17 +132,22 @@ class MlKitVisualDetector implements VisualDetector {
   }
 }
 
-/// Bridge to the native on-device model:
-/// * Android: Gemini Nano through AICore (ML Kit GenAI Prompt API), see
+/// Bridge to the native side:
+/// * Android: Firebase AI Logic hybrid inference (Gemini Nano on the phone,
+///   cloud Gemini behind the same model), see
 ///   android/app/src/main/kotlin/app/shareless/MainActivity.kt
-/// * iOS 26+: Apple Foundation Models, see ios/Runner/AppDelegate.swift
-class NativeOnDeviceLanguageModel implements OnDeviceLanguageModel {
+/// * iOS: reports unavailable (Firebase AI Logic hybrid for Apple platforms
+///   needs a newer Xcode than this project builds with).
+class NativeOnDeviceLanguageModel extends OnDeviceLanguageModel {
   static const _channel = MethodChannel('shareless/on_device_ai');
+
+  @override
+  bool get supportsHybrid => Platform.isAndroid && FirebaseSetup.configured;
 
   @override
   Future<OnDeviceCapability> capability() async {
     try {
-      final raw = await _channel.invokeMapMethod<String, Object?>('getCapability');
+      final raw = await _channel.invokeMapMethod<String, Object?>('getCapability', {'cloudModel': FirebaseSetup.model});
       if (raw == null) return const OnDeviceCapability.unavailable('No response from device');
       final available = raw['available'] == true;
       return OnDeviceCapability(
@@ -163,6 +169,8 @@ class NativeOnDeviceLanguageModel implements OnDeviceLanguageModel {
       final raw = await _channel.invokeMapMethod<String, Object?>('generate', {
         'instructions': instructions,
         'prompt': prompt,
+        'mode': HybridMode.onlyOnDevice.name,
+        'cloudModel': FirebaseSetup.model,
       });
       final text = raw?['text'];
       if (text is! String) throw const AiUnavailable('Empty response from on-device model');
@@ -175,9 +183,32 @@ class NativeOnDeviceLanguageModel implements OnDeviceLanguageModel {
   }
 
   @override
+  Future<HybridText> generateHybrid({
+    required String instructions,
+    required String prompt,
+    required HybridMode mode,
+  }) async {
+    try {
+      final raw = await _channel.invokeMapMethod<String, Object?>('generate', {
+        'instructions': instructions,
+        'prompt': prompt,
+        'mode': mode.name,
+        'cloudModel': FirebaseSetup.model,
+      });
+      final text = raw?['text'];
+      if (text is! String || text.isEmpty) throw const AiUnavailable('Empty response from Firebase AI Logic');
+      return HybridText(text, onDevice: raw?['source'] == 'on_device');
+    } on MissingPluginException {
+      throw const AiUnavailable('Hybrid AI bridge not present in this build');
+    } on PlatformException catch (e) {
+      throw AiUnavailable(e.message ?? e.code);
+    }
+  }
+
+  @override
   Future<bool> requestDownload() async {
     try {
-      final raw = await _channel.invokeMapMethod<String, Object?>('download');
+      final raw = await _channel.invokeMapMethod<String, Object?>('download', {'cloudModel': FirebaseSetup.model});
       return raw?['started'] == true;
     } on MissingPluginException {
       return false;

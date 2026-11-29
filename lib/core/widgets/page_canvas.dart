@@ -77,7 +77,7 @@ class _PageCanvasState extends State<PageCanvas> {
         for (final b in widget.boxes) {
           final r = toView(b.rect);
           final opaque = widget.mode == CanvasMode.preview && b.selected;
-          final color = b.manual ? AppColors.info : AppColors.primary;
+          const marker = AppColors.marker;
           overlay.add(Positioned.fromRect(
             rect: r,
             child: GestureDetector(
@@ -89,15 +89,17 @@ class _PageCanvasState extends State<PageCanvas> {
                   color: opaque
                       ? (widget.whiteout ? Colors.white : Colors.black)
                       : b.selected
-                          ? color.withValues(alpha: 0.28)
+                          ? marker.withValues(alpha: 0.5)
                           : Colors.transparent,
                   border: opaque
                       ? null
                       : Border.all(
-                          color: b.selected ? color : AppColors.warning,
-                          width: b.focused ? 3 : 1.6,
+                          color: b.selected
+                              ? (b.manual ? AppColors.ink : const Color(0xFFB8930F))
+                              : AppColors.marker,
+                          width: b.focused ? 3 : (b.selected ? 1.2 : 2),
                         ),
-                  borderRadius: BorderRadius.circular(opaque ? 1 : 3),
+                  borderRadius: BorderRadius.circular(opaque ? 1 : 2),
                 ),
               ),
             ),
@@ -109,8 +111,8 @@ class _PageCanvasState extends State<PageCanvas> {
             child: IgnorePointer(
               child: Container(
                 decoration: BoxDecoration(
-                  color: AppColors.info.withValues(alpha: 0.2),
-                  border: Border.all(color: AppColors.info, width: 2),
+                  color: AppColors.marker.withValues(alpha: 0.35),
+                  border: Border.all(color: AppColors.ink, width: 1.5),
                 ),
               ),
             ),
@@ -153,7 +155,6 @@ class _PageCanvasState extends State<PageCanvas> {
         return DecoratedBox(
           decoration: BoxDecoration(
             border: Border.all(color: context.palette.border),
-            boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: 0.06), blurRadius: 12)],
           ),
           child: ClipRect(child: content),
         );
@@ -190,7 +191,6 @@ class HighlightedText extends StatelessWidget {
     for (final s in sorted) {
       if (s.$1 < cursor) continue;
       if (s.$1 > cursor) children.add(TextSpan(text: text.substring(cursor, s.$1)));
-      final color = s.$5 ? AppColors.info : AppColors.primary;
       children.add(WidgetSpan(
         alignment: PlaceholderAlignment.baseline,
         baseline: TextBaseline.alphabetic,
@@ -199,13 +199,12 @@ class HighlightedText extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 2),
             decoration: BoxDecoration(
-              color: s.$4 ? (context.isDark ? Colors.black : AppColors.navy) : color.withValues(alpha: 0.12),
-              borderRadius: BorderRadius.circular(3),
-              border: Border.all(color: s.$4 ? Colors.transparent : AppColors.warning),
+              color: s.$4 ? (context.isDark ? Colors.black : AppColors.ink) : context.palette.marker.withValues(alpha: 0.55),
+              borderRadius: BorderRadius.circular(2),
             ),
             child: Text(
               text.substring(s.$1, s.$2),
-              style: base?.copyWith(color: s.$4 ? Colors.transparent : null),
+              style: base?.copyWith(color: s.$4 ? Colors.transparent : AppColors.ink),
             ),
           ),
         ),

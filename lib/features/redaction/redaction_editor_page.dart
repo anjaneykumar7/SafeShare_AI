@@ -40,30 +40,30 @@ class _RedactionEditorPageState extends State<RedactionEditorPage> {
     final term = await showDialog<String>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: const Text('Redact a word or phrase'),
+        title: const Text('Black out a word'),
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(hintText: 'e.g. a company or project name'),
+          decoration: const InputDecoration(hintText: 'Word or phrase'),
           onSubmitted: (v) => Navigator.pop(dialog, v),
         ),
         actions: [
           TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(dialog, controller.text), child: const Text('Redact all')),
+          FilledButton(onPressed: () => Navigator.pop(dialog, controller.text), child: const Text('Black out')),
         ],
       ),
     );
     controller.dispose();
     if (term == null || term.trim().isEmpty || !context.mounted) return;
     final n = cubit.addCustomTerm(term);
-    showSnack(context, n == 0 ? 'No matches for "$term".' : 'Redacting $n occurrence${n == 1 ? '' : 's'} of "$term".');
+    showSnack(context, n == 0 ? 'Not found.' : '$n found.');
   }
 
   void _onTapBox(BuildContext context, ScanSessionState s, String id) {
     final cubit = context.read<ScanSessionCubit>();
     if (s.manual.any((m) => m.id == id)) {
       cubit.removeManualRegion(id);
-      showSnack(context, 'Manual redaction removed.');
+      showSnack(context, 'Box removed.');
     } else {
       cubit.toggleFinding(id);
     }
@@ -79,7 +79,7 @@ class _RedactionEditorPageState extends State<RedactionEditorPage> {
         final whiteout = s.style == RedactionStyle.whiteout;
         return Scaffold(
           appBar: AppBar(
-            title: const Text('Redact'),
+            title: const Text('Edit'),
             actions: [
               IconButton(tooltip: 'Undo', onPressed: s.canUndo ? cubit.undo : null, icon: const Icon(Icons.undo_rounded)),
               IconButton(tooltip: 'Redo', onPressed: s.canRedo ? cubit.redo : null, icon: const Icon(Icons.redo_rounded)),
@@ -93,24 +93,11 @@ class _RedactionEditorPageState extends State<RedactionEditorPage> {
           body: SafeArea(
             child: Column(
               children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, 8),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          _draw
-                              ? 'Drag on the page to draw a redaction box.'
-                              : s.isText
-                                  ? 'Tap highlighted text to keep or redact it.'
-                                  : 'Tap a box to keep or redact it. Pinch or scroll to zoom.',
-                          style: context.text.bodySmall,
-                        ),
-                      ),
-                      StatusPill.info(context, '${s.redactionCount} to redact'),
-                    ],
+                if (_draw)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(AppSpacing.page, 0, AppSpacing.page, 8),
+                    child: Text('Drag over anything you want covered.', style: context.text.bodySmall),
                   ),
-                ),
                 Expanded(
                   child: Container(
                     margin: const EdgeInsets.symmetric(horizontal: 12),
@@ -181,34 +168,28 @@ class _RedactionEditorPageState extends State<RedactionEditorPage> {
                   child: Row(
                     children: [
                       _Tool(
-                        icon: Icons.auto_awesome_rounded,
-                        label: 'Auto',
+                        icon: Icons.select_all,
+                        label: 'All',
                         active: s.findings.isNotEmpty && s.selected.length == s.findings.length,
                         onTap: () => cubit.setAllSelected(true),
                       ),
                       if (!s.isText)
                         _Tool(
-                          icon: Icons.crop_square_rounded,
+                          icon: Icons.crop_square,
                           label: 'Draw',
                           active: _draw,
                           onTap: () => setState(() => _draw = !_draw),
                         ),
-                      _Tool(icon: Icons.text_fields_rounded, label: 'Term', onTap: () => _addTerm(context)),
+                      _Tool(icon: Icons.text_fields, label: 'Word', onTap: () => _addTerm(context)),
                       _Tool(
-                        icon: whiteout ? Icons.square_outlined : Icons.square_rounded,
-                        label: whiteout ? 'Whiteout' : 'Blackout',
+                        icon: whiteout ? Icons.square_outlined : Icons.square,
+                        label: whiteout ? 'White' : 'Black',
                         onTap: () => cubit.setStyle(whiteout ? RedactionStyle.blackout : RedactionStyle.whiteout),
                       ),
                       _Tool(
-                        icon: Icons.deselect_rounded,
-                        label: 'Clear',
+                        icon: Icons.deselect,
+                        label: 'None',
                         onTap: () => cubit.setAllSelected(false),
-                      ),
-                      _Tool(
-                        icon: Icons.blur_off_rounded,
-                        label: 'No blur',
-                        onTap: () => showSnack(context,
-                            'Blur and pixelation can be reversed, so ShareLess only offers opaque redaction.'),
                       ),
                     ],
                   ),
@@ -216,8 +197,9 @@ class _RedactionEditorPageState extends State<RedactionEditorPage> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(AppSpacing.page, 10, AppSpacing.page, 12),
                   child: GradientButton(
-                    label: 'Apply Redactions',
-                    icon: Icons.auto_fix_high_rounded,
+                    label: 'Black out ${s.redactionCount}',
+                    expand: true,
+                    height: 54,
                     onPressed: () => applyRedactionsAndContinue(context),
                   ),
                 ),
@@ -239,21 +221,31 @@ class _Tool extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: SizedBox(
-        width: 76,
-        child: SurfaceCard(
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          color: active ? context.palette.tint : null,
-          borderColor: active ? context.colors.primary : null,
-          onTap: onTap,
-          child: Column(
-            children: [
-              Icon(icon, color: context.colors.primary),
-              const SizedBox(height: 4),
-              Text(label, style: context.text.labelSmall?.copyWith(color: context.palette.title)),
-            ],
+    final color = active ? context.palette.title : context.palette.muted;
+    return Semantics(
+      button: true,
+      selected: active,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: SizedBox(
+          width: 68,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Column(
+              children: [
+                Icon(icon, color: color),
+                const SizedBox(height: 4),
+                Text(
+                  label,
+                  style: context.text.labelSmall?.copyWith(
+                    color: color,
+                    fontWeight: active ? FontWeight.w700 : FontWeight.w500,
+                    decoration: active ? TextDecoration.underline : null,
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       ),

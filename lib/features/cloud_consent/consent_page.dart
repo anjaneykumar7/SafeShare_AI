@@ -109,7 +109,7 @@ class _ConsentPageState extends State<ConsentPage> {
               ContentWidth(
                 child: payload == null
                     ? EmptyState(
-                        icon: Icons.auto_fix_high_rounded,
+                        icon: Icons.format_color_fill_outlined,
                         title: 'Nothing approved to send',
                         message: _error ?? 'Apply redactions first so a sanitized payload can be prepared.',
                         action: FilledButton(
@@ -136,8 +136,8 @@ class _ConsentPageState extends State<ConsentPage> {
         const SizedBox(height: 6),
         Text(
           widget.args.task == CloudTask.summarize
-              ? 'Cloud AI will summarize the sanitized text below. Nothing is sent until you approve.'
-              : 'Cloud AI will answer your question using the sanitized text below. Nothing is sent until you approve.',
+              ? 'Cloud AI will summarize the text below. Nothing is sent until you tap Send.'
+              : 'Cloud AI will answer your question from the text below. Nothing is sent until you tap Send.',
           style: context.text.bodyMedium?.copyWith(color: context.palette.muted),
         ),
         const SizedBox(height: 16),
@@ -170,7 +170,7 @@ class _ConsentPageState extends State<ConsentPage> {
             background: context.palette.warningBg,
           ),
         ],
-        const SectionHeader('Exactly what will be sent'),
+        const SectionHeader('Text that will be sent'),
         Container(
           constraints: const BoxConstraints(maxHeight: 320),
           decoration: BoxDecoration(
@@ -206,7 +206,7 @@ class _ConsentPageState extends State<ConsentPage> {
               style: const TextStyle(fontFamily: 'monospace', fontSize: 11.5),
             ),
           ),
-        const SectionHeader('Excluded from this request'),
+        const SectionHeader('Left out'),
         SurfaceCard(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -281,7 +281,7 @@ class _ConsentPageState extends State<ConsentPage> {
             const SizedBox(width: 12),
             Expanded(
               child: GradientButton(
-                label: 'Approve & send',
+                label: 'Send',
                 icon: Icons.send_rounded,
                 busy: _sending,
                 onPressed: _confirmed && residual.clean && canCloud ? () => _approve(payload) : null,

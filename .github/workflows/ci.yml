@@ -5,6 +5,9 @@ on:
     branches: [master, main, 'claude/**']
   pull_request:
   workflow_dispatch:
+  # Publishing a GitHub Release attaches a ready-to-install APK to it.
+  release:
+    types: [published]
 
 env:
   FLUTTER_VERSION: '3.50.1'
@@ -42,7 +45,18 @@ jobs:
           cache: true
       - name: Self-host the OCR engine
         run: tool/setup_web_ocr.sh
-      - run: flutter build web --release --no-web-resources-cdn
+      - name: Firebase settings from repository secrets
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_WEB_API_KEY }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_WEB_APP_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_AUTH_DOMAIN: ${{ secrets.FIREBASE_AUTH_DOMAIN }}
+          FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
+          FIREBASE_RECAPTCHA_SITE_KEY: ${{ secrets.FIREBASE_RECAPTCHA_SITE_KEY }}
+          FIREBASE_AI_MODEL: ${{ vars.FIREBASE_AI_MODEL }}
+        run: tool/write_firebase_env.sh
+      - run: flutter build web --release --no-web-resources-cdn $([ -f firebase.env.json ] && echo --dart-define-from-file=firebase.env.json)
       - uses: actions/upload-artifact@v4
         with:
           name: shareless-web
@@ -63,7 +77,17 @@ jobs:
           flutter-version: ${{ env.FLUTTER_VERSION }}
           channel: stable
           cache: true
-      - run: flutter build apk --release
+      - name: Firebase settings from repository secrets
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_ANDROID_API_KEY }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
+          FIREBASE_APP_CHECK_DEBUG_TOKEN: ${{ secrets.FIREBASE_APP_CHECK_DEBUG_TOKEN }}
+          FIREBASE_AI_MODEL: ${{ vars.FIREBASE_AI_MODEL }}
+        run: tool/write_firebase_env.sh
+      - run: flutter build apk --release $([ -f firebase.env.json ] && echo --dart-define-from-file=firebase.env.json)
       - uses: actions/upload-artifact@v4
         with:
           name: shareless-android-apk
@@ -83,3 +107,40 @@ jobs:
       - name: Enable Swift Package Manager (required by google_mlkit_text_recognition)
         run: flutter config --enable-swift-package-manager
       - run: flutter build ios --release --no-codesign
+
+  release:
+    name: Attach APK to the GitHub Release
+    if: github.event_name == 'release'
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - name: Firebase settings from repository secrets
+        env:
+          FIREBASE_API_KEY: ${{ secrets.FIREBASE_ANDROID_API_KEY }}
+          FIREBASE_APP_ID: ${{ secrets.FIREBASE_ANDROID_APP_ID }}
+          FIREBASE_MESSAGING_SENDER_ID: ${{ secrets.FIREBASE_MESSAGING_SENDER_ID }}
+          FIREBASE_PROJECT_ID: ${{ secrets.FIREBASE_PROJECT_ID }}
+          FIREBASE_STORAGE_BUCKET: ${{ secrets.FIREBASE_STORAGE_BUCKET }}
+          FIREBASE_APP_CHECK_DEBUG_TOKEN: ${{ secrets.FIREBASE_APP_CHECK_DEBUG_TOKEN }}
+          FIREBASE_AI_MODEL: ${{ vars.FIREBASE_AI_MODEL }}
+        run: tool/write_firebase_env.sh
+      - run: flutter build apk --release $([ -f firebase.env.json ] && echo --dart-define-from-file=firebase.env.json)
+      - name: Upload APK to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk "ShareLess-${TAG}.apk"
+          gh release upload "$TAG" "ShareLess-${TAG}.apk" --clobber

@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:detection_engine/detection_engine.dart';
 
 import '../ai/ai_models.dart';
+import '../ai/cloud_ai_service.dart' show FirebaseSetup;
 import 'platform_services.dart';
 
 /// JavaScript bridge defined in `web/shareless_bridge.js`.
@@ -112,12 +113,17 @@ class BrowserVisualDetector implements VisualDetector {
   }
 }
 
-/// Chrome's built-in Prompt API (Gemini Nano) when the browser exposes it.
-class BrowserLanguageModel implements OnDeviceLanguageModel {
+/// Gemini Nano in Chrome through Firebase AI Logic's hybrid inference
+/// (ONLY_ON_DEVICE), see web/shareless_bridge.js.
+class BrowserLanguageModel extends OnDeviceLanguageModel {
   @override
   Future<OnDeviceCapability> capability() async {
     final bridge = _bridge;
     if (bridge == null) return const OnDeviceCapability.unavailable('Browser bridge not loaded');
+    // Inference runs through Firebase AI Logic, so it needs Firebase.
+    if (!FirebaseSetup.configured) {
+      return const OnDeviceCapability.unavailable('On-device AI needs Firebase AI Logic (not configured in this build)');
+    }
     try {
       final raw = jsonDecode((await bridge.aiAvailability().toDart).toDart) as Map;
       final status = '${raw['status']}';

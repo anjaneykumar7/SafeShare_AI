@@ -108,6 +108,41 @@ abstract final class ImportActions {
 
   static void openTextEditor(BuildContext context) => context.push(Routes.text);
 
+  /// The bundled synthetic documents, for trying the app without real data.
+  static Future<void> showSamplesSheet(BuildContext context) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      builder: (sheet) => SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Try a sample', style: sheet.text.titleLarge),
+              const SizedBox(height: 4),
+              Text('Made-up documents with fake numbers, so you can see what gets found.',
+                  style: sheet.text.bodySmall),
+              const SizedBox(height: 12),
+              for (var i = 0; i < samples.length; i++) ...[
+                if (i > 0) const Divider(),
+                _SheetTile(
+                  icon: samples[i].icon,
+                  title: samples[i].name,
+                  subtitle: samples[i].description,
+                  onTap: () {
+                    Navigator.pop(sheet);
+                    openSample(context, samples[i]);
+                  },
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   /// Screen 7: import source selection.
   static Future<void> showImportSheet(BuildContext context) {
     return showModalBottomSheet<void>(
@@ -198,15 +233,14 @@ class _SheetTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 8),
-      child: SurfaceCard(
-        padding: EdgeInsets.all(dense ? 10 : 14),
-        onTap: onTap,
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: EdgeInsets.symmetric(vertical: dense ? 10 : 14),
         child: Row(
           children: [
-            IconWell(icon: icon, size: dense ? 36 : 44),
-            const SizedBox(width: 14),
+            Icon(icon, size: 22, color: context.palette.muted),
+            const SizedBox(width: 16),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -216,7 +250,7 @@ class _SheetTile extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.chevron_right_rounded, color: context.palette.muted),
+            Icon(Icons.chevron_right, color: context.palette.muted),
           ],
         ),
       ),

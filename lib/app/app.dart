@@ -32,6 +32,15 @@ class _ShareLessAppState extends State<ShareLessApp> {
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
       routerConfig: _router,
+      // Layouts are tested up to 130% text; larger system sizes are capped
+      // there so buttons and rows keep their shape.
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        return MediaQuery(
+          data: media.copyWith(textScaler: media.textScaler.clamp(maxScaleFactor: 1.3)),
+          child: child!,
+        );
+      },
     );
   }
 }

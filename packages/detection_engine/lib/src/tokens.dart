@@ -229,3 +229,152 @@ List<OcrToken> splitLinesAtGaps(List<OcrToken> tokens, {double factor = 2.2}) {
   }
   return out;
 }
+
+/// A second reading of an OCR page, row by row.
+///
+/// OCR engines group words into blocks. On a form or a table the label
+/// column and the value column often come back as two separate blocks, so in
+/// the page text "Name" is far from the name it labels. This rebuilds the
+/// page from the word boxes instead: OCR lines that sit side by side on the
+/// same row are joined left to right ("Name : Lakshmi Desai"), one row per
+/// line. Character offsets map back to the page's tokens.
+class RowReading {
+  RowReading._(this.text, this._order, this._starts, this._ends);
+
+  final String text;
+
+  /// Page token index of each token in [text], in reading order.
+  final List<int> _order;
+  final List<int> _starts;
+  final List<int> _ends;
+
+  /// Null when the page has no word boxes, or no row holds two or more
+  /// side-by-side pieces of text (the page's own reading already covers it).
+  static RowReading? of(TokenizedPage page) {
+    final tokens = page.tokens;
+    if (tokens.isEmpty || !page.hasGeometry) return null;
+
+    // 1. Pieces: runs of tokens on one OCR line.
+    final pieces = <_Piece>[];
+    for (var i = 0; i < tokens.length; i++) {
+      final t = tokens[i];
+      final last = pieces.isEmpty ? null : pieces.last;
+      if (last != null && tokens[last.tokens.last].lineIndex == t.lineIndex) {
+        last.add(i, t.box);
+      } else {
+        pieces.add(_Piece(i, t.box));
+      }
+    }
+    final placed = pieces.where((p) => p.box != null).toList()
+      ..sort((a, b) => a.centerY.compareTo(b.centerY));
+
+    // 2. Rows. A piece joins a row when it overlaps, vertically, the row's
+    // piece nearest to it by at least half a line, and sits beside (not
+    // above or below) every piece already in the row. Comparing with the
+    // nearest piece lets a row follow a slightly tilted photo.
+    final rows = <List<_Piece>>[];
+    for (final p in placed) {
+      List<_Piece>? best;
+      var bestScore = 0.0;
+      for (var r = rows.length - 1; r >= 0 && r >= rows.length - 12; r--) {
+        final row = rows[r];
+        if (row.any((m) => _xOverlap(m.box!, p.box!) > 0.2 * _min(m.box!.width, p.box!.width))) continue;
+        var near = row.first;
+        for (final m in row) {
+          if (_xGap(m.box!, p.box!) < _xGap(near.box!, p.box!)) near = m;
+        }
+        final h = _min(near.box!.height, p.box!.height);
+        if (h <= 0) continue;
+        final score = _yOverlap(near.box!, p.box!) / h;
+        if (score >= 0.5 && score > bestScore) {
+          best = row;
+          bestScore = score;
+        }
+      }
+      if (best != null) {
+        best.add(p);
+      } else {
+        rows.add([p]);
+      }
+    }
+    if (!rows.any((r) => r.length > 1)) return null;
+
+    // 3. Text: rows top to bottom, pieces left to right. Side-by-side pieces
+    // are joined with " : " so label rules read "Name : Lakshmi Desai".
+    final buffer = StringBuffer();
+    final order = <int>[];
+    final starts = <int>[];
+    final ends = <int>[];
+    for (final row in rows) {
+      if (buffer.isNotEmpty) buffer.write('\n');
+      row.sort((a, b) => a.box!.left.compareTo(b.box!.left));
+      for (var j = 0; j < row.length; j++) {
+        if (j > 0) {
+          final prev = tokens[row[j - 1].tokens.last].text;
+          final next = tokens[row[j].tokens.first].text;
+          final labelled = RegExp(r'[:\-–]$').hasMatch(prev) || RegExp(r'^[:\-–]').hasMatch(next);
+          buffer.write(labelled ? ' ' : ' : ');
+        }
+        for (var k = 0; k < row[j].tokens.length; k++) {
+          if (k > 0) buffer.write(' ');
+          final i = row[j].tokens[k];
+          order.add(i);
+          starts.add(buffer.length);
+          buffer.write(tokens[i].text);
+          ends.add(buffer.length);
+        }
+      }
+    }
+    return RowReading._(buffer.toString(), order, starts, ends);
+  }
+
+  /// Ranges of [page]'s text covering the characters [start, end) of [text].
+  /// Tokens next to each other in the page text form one range.
+  List<(int, int)> toPageRanges(TokenizedPage page, int start, int end) {
+    final hits = <(int, int, int)>[];
+    for (var k = 0; k < _order.length; k++) {
+      if (_starts[k] >= end || _ends[k] <= start) continue;
+      final i = _order[k];
+      final s = page.tokenStart(i) + (start > _starts[k] ? start - _starts[k] : 0);
+      final e = page.tokenEnd(i) - (_ends[k] > end ? _ends[k] - end : 0);
+      if (e > s) hits.add((i, s, e));
+    }
+    hits.sort((a, b) => a.$1.compareTo(b.$1));
+    final out = <(int, int)>[];
+    for (var j = 0; j < hits.length; j++) {
+      if (j > 0 && hits[j].$1 == hits[j - 1].$1 + 1) {
+        out[out.length - 1] = (out.last.$1, hits[j].$3);
+      } else {
+        out.add((hits[j].$2, hits[j].$3));
+      }
+    }
+    return out;
+  }
+
+  static double _min(double a, double b) => a < b ? a : b;
+  static double _max(double a, double b) => a > b ? a : b;
+  static double _xOverlap(TextBox a, TextBox b) => _min(a.right, b.right) - _max(a.left, b.left);
+  static double _yOverlap(TextBox a, TextBox b) => _min(a.bottom, b.bottom) - _max(a.top, b.top);
+  static double _xGap(TextBox a, TextBox b) {
+    final g = _max(a.left, b.left) - _min(a.right, b.right);
+    return g < 0 ? 0 : g;
+  }
+}
+
+/// Tokens of one OCR line and the box around them.
+class _Piece {
+  _Piece(int token, TextBox box) {
+    add(token, box);
+  }
+
+  final tokens = <int>[];
+  TextBox? box;
+
+  void add(int token, TextBox b) {
+    tokens.add(token);
+    if (b.isEmpty) return;
+    box = box == null ? b : box!.union(b);
+  }
+
+  double get centerY => (box!.top + box!.bottom) / 2;
+}
