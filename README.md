@@ -8,7 +8,7 @@ Built for **#BuildHybridAI 2026** (Firebase Hybrid AI Hackathon) between 25 and 
 
 ## Try it
 
-- **Android APK:** download `ShareLess-<version>.apk` from the [latest release](../../releases/latest), allow installs from your browser or file manager, and open it. No sign-in, no payment.
+- **Android APK:** download it from the Google Drive link on the Devpost project page, allow installs from your browser or file manager, and open it. No sign-in, no payment.
 - **On-device AI** needs a phone with Gemini Nano (for example Pixel 9/10/11 or Galaxy S25/S26 series); ShareLess offers to download the model on first use, and prefers Gemini Nano 4 when the phone is enrolled in the AICore developer preview. On other phones detection still works with the rules engine, and cloud AI works for blacked-out text after you approve it.
 - **No Gemini Nano phone?** **Try a sample** on the home screen loads synthetic documents (no real personal data anywhere in this repository), and the demo video walks through the on-device flow.
 
@@ -117,6 +117,12 @@ All AI is off until you provide a Firebase project (the rules engine works witho
 ```bash
 flutter run -d chrome --dart-define-from-file=firebase.env.json
 ```
+
+```bash
+flutter build apk --release --dart-define-from-file=firebase.env.json
+```
+
+The APK is written to `build/app/outputs/flutter-apk/app-release.apk`.
 
 CI builds read the same values from repository secrets (`FIREBASE_ANDROID_API_KEY`, `FIREBASE_ANDROID_APP_ID`, `FIREBASE_MESSAGING_SENDER_ID`, `FIREBASE_PROJECT_ID`, optional `FIREBASE_APP_CHECK_DEBUG_TOKEN`; `FIREBASE_WEB_API_KEY`, `FIREBASE_WEB_APP_ID`, `FIREBASE_RECAPTCHA_SITE_KEY` for the web). Publishing a GitHub Release builds the APK with them and attaches it to the release. Never commit these values or debug tokens.
 

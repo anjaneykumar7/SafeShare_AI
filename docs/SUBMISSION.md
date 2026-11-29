@@ -51,7 +51,7 @@ All code was written between 25 and 30 November 2026. There is no pre-existing c
 
 ## Testing instructions
 
-1. Download `ShareLess-v1.0.0.apk` from the GitHub release and install it (allow installs from your browser).
+1. Download the APK from the Google Drive link on this page and install it (allow installs from your browser or file manager).
 2. Open it, skip the intro, and tap **Try a sample** for synthetic documents, or choose any screenshot.
 3. On a phone with Gemini Nano, **Privacy** shows "Gemini Nano" under *On this phone*; tap **Download** if offered. Detection then runs on the phone, also in airplane mode.
 4. After a scan, tap **Black out**, then **Summarize**. Under *Longer summary from Cloud AI*, tap **Review** to see the consent screen with the exact blacked-out text. The answer is labelled with where it ran.
@@ -79,9 +79,9 @@ No account, no payment.
 
 Upload it to YouTube as **Public** (not Unlisted) early, because processing can take hours. Then paste the link into Devpost's video field.
 
-### Optional: swap in real Gemini Nano footage
+### Before uploading: record the AI running
 
-Once a Firebase-enabled APK is on a phone with Gemini Nano, two screen recordings (portrait, about 15 seconds each) can replace the animated scenes. The voice-over stays the same.
+The judges' checklist asks to see real on-device inference, offline use and the cloud fallback. Record two portrait screen recordings with the Firebase-enabled APK, on a phone with Gemini Nano, and they replace the two animated scenes (same phone frame and captions as the other footage; the voice-over stays the same). About 15 seconds each; longer is fine, it is trimmed.
 
 1. **For 0:16–0:31:** Privacy shows "Gemini Nano" under *On this phone*; turn on airplane mode and scan a sample.
 2. **For 1:06–1:21:** with airplane mode off, tap Summarize, then Review, then Approve; the answer is labelled "cloud". Turn airplane mode on and ask a question; the answer is labelled "on this phone".
