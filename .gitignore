@@ -54,5 +54,13 @@ app.*.map.json
 # Local Firebase build configuration (never commit project credentials)
 firebase.env.json
 .firebase/
+google-services.json
+GoogleService-Info.plist
+# Play upload key and its passwords (never commit)
+key.properties
+*.jks
+*.keystore
+# Demo video working files
+demo_clips/
 packages/*/.dart_tool/
 packages/*/pubspec.lock
