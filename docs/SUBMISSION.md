@@ -60,7 +60,7 @@ https://share-less.web.app/privacy.html (also at https://anjaneykumar7.github.io
 3. On a phone with Gemini Nano, **Privacy** shows "Gemini Nano" under *On this phone*; tap **Download** if offered. Detection then runs on the phone, also in airplane mode.
 4. After a scan, tap **Black out**, then **Summarize**. Under *Longer summary from Cloud AI*, tap **Review** to see the consent screen with the exact blacked-out text. The answer is labelled with where it ran.
 
-A browser version is at https://share-less.web.app (rules engine only; Android is the main platform).
+A browser version is at https://share-less.web.app: detection runs in the browser, and the cloud summary works after approval (Android is the main platform).
 
 No account, no payment.
 
