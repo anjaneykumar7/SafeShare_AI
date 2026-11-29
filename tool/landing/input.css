@@ -1,0 +1,95 @@
+/* Source for docs/assets/landing.css (built by tool/build_landing.sh). */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/Inter-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 500; font-display: swap; src: url('fonts/Inter-Medium.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/Inter-SemiBold.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/Inter-Bold.woff2') format('woff2'); }
+@font-face { font-family: 'Inter'; font-style: normal; font-weight: 800; font-display: swap; src: url('fonts/Inter-ExtraBold.woff2') format('woff2'); }
+
+@layer base {
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body { font-feature-settings: 'cv11', 'ss01'; }
+  :focus-visible { outline: 2px solid theme('colors.marker'); outline-offset: 3px; border-radius: 6px; }
+  ::selection { background: theme('colors.marker'); color: theme('colors.ink'); }
+}
+
+@layer components {
+  /* Yellow highlighter, as in the app. */
+  .marker {
+    @apply rounded-[0.18em] bg-marker px-[0.14em] text-ink;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+  /* A word that gets blacked out after the page loads. */
+  .redact { position: relative; display: inline-block; }
+  .redact::after {
+    content: '';
+    position: absolute;
+    left: -0.06em; right: -0.06em; top: 0.07em; bottom: 0.04em;
+    border-radius: 0.06em;
+    background: theme('colors.ink');
+    transform: scaleX(0);
+    transform-origin: left center;
+    animation: redact 0.75s cubic-bezier(0.7, 0, 0.2, 1) 0.9s forwards;
+  }
+  .redact-light::after { background: theme('colors.fog'); }
+  @media (prefers-color-scheme: dark) {
+    .redact::after { background: theme('colors.fog'); }
+  }
+  @keyframes redact { to { transform: scaleX(1); } }
+
+  .eyebrow { @apply text-sm font-semibold uppercase tracking-wider text-muted dark:text-fogmuted; }
+  .chip { @apply rounded-full border border-ink/10 bg-white px-3.5 py-1.5 dark:border-white/10 dark:bg-white/5; }
+  .link { @apply font-semibold text-fog underline decoration-marker decoration-2 underline-offset-4 hover:text-marker; }
+  .code { @apply rounded bg-white/10 px-1.5 py-0.5 font-mono text-[0.8em] font-semibold text-marker; }
+
+  /* Phone frame around app screenshots. */
+  .phone { @apply mx-auto w-full max-w-[250px] rounded-[1.9rem] bg-ink p-[5px] shadow-[0_24px_60px_-28px_rgba(21,21,19,.55)] dark:ring-1 dark:ring-white/15; }
+  .phone img { @apply block h-auto w-full rounded-[1.6rem]; }
+  .step-num { @apply mt-6 grid h-8 w-8 place-items-center rounded-full bg-marker text-sm font-bold text-ink; }
+  .step-title { @apply mt-3 text-base font-bold leading-snug sm:text-lg; }
+  .step-text { @apply mt-1.5 text-sm leading-relaxed text-muted dark:text-fogmuted; }
+
+  .mode-card { @apply rounded-3xl bg-white/[0.06] p-7 ring-1 ring-white/10; }
+  .mode-tag { @apply mt-3 inline-block rounded-md bg-marker px-2 py-1 font-mono text-xs font-bold tracking-wide text-ink; }
+  .mode-list { @apply mt-5 space-y-2 text-[15px] text-fogmuted; }
+  .mode-list li { @apply flex gap-2.5; }
+  .mode-list li::before { content: ''; @apply mt-[0.55em] h-1.5 w-1.5 shrink-0 rounded-full bg-marker; }
+  .note { @apply rounded-2xl bg-white/[0.04] p-5 text-sm leading-relaxed text-fogmuted ring-1 ring-white/10; }
+
+  .find-card { @apply rounded-3xl border border-line bg-white p-6 dark:border-nightline dark:bg-night2; }
+  .find-title { @apply text-lg font-bold; }
+  .find-list { @apply mt-4 space-y-2 text-[15px]; }
+  .find-list li { @apply flex flex-wrap items-baseline gap-x-2; }
+  .find-note { @apply text-xs font-medium text-muted dark:text-fogmuted; }
+
+  .priv-icon { @apply font-mono text-sm font-bold text-muted dark:text-fogmuted; }
+  .priv-title { @apply mt-2 text-lg font-bold; }
+  .priv-text { @apply mt-2 leading-relaxed text-muted dark:text-fogmuted; }
+
+  /* The specimen letter in the before/after comparison (always on paper). */
+  .ba { touch-action: pan-y; }
+  .ba-after { clip-path: inset(0 0 0 var(--pos, 50%)); }
+  .ba-line { left: var(--pos, 50%); }
+  .doc { @apply bg-[#FBFBF8] text-[12.5px] leading-[1.6] text-ink sm:text-[13.5px]; }
+  .doc-head { @apply bg-[#E8EBF3] px-5 py-3.5; }
+  .doc-title { @apply text-[15px] font-bold sm:text-base; }
+  .doc-specimen { @apply text-[10.5px] font-medium text-[#C2362A]; }
+  .doc-body { @apply px-5 pb-5 pt-4; }
+  .doc-photo { @apply h-[60px] w-[50px] shrink-0 overflow-hidden rounded-sm; }
+  .doc-number { @apply mt-1 text-center text-2xl font-bold tracking-wide sm:text-[1.7rem]; }
+  .doc .text-muted { color: theme('colors.muted'); }
+  .bar {
+    @apply rounded-[2px] bg-ink text-transparent;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .redact::after { animation: none; transform: scaleX(1); }
+}
