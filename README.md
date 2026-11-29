@@ -10,7 +10,7 @@ Built for **#BuildHybridAI 2026** (Firebase Hybrid AI Hackathon) between 25 and 
 
 - **Android APK:** download `ShareLess-<version>.apk` from the [latest release](../../releases/latest), allow installs from your browser or file manager, and open it. No sign-in, no payment.
 - **On-device AI** needs a phone with Gemini Nano (for example Pixel 9/10/11 or Galaxy S25/S26 series); ShareLess offers to download the model on first use, and prefers Gemini Nano 4 when the phone is enrolled in the AICore developer preview. On other phones detection still works with the rules engine, and cloud AI works for blacked-out text after you approve it.
-- **No Gemini Nano phone?** **Try a sample** on the home screen loads synthetic documents (no real personal data anywhere in this repository), and the demo video shows the on-device flow.
+- **No Gemini Nano phone?** **Try a sample** on the home screen loads synthetic documents (no real personal data anywhere in this repository), and the demo video walks through the on-device flow.
 
 ## How ShareLess uses Firebase AI Logic hybrid inference
 
@@ -56,7 +56,7 @@ Where it lives: Android, [`MainActivity.kt`](android/app/src/main/kotlin/app/sha
 
 ## Verified in this repository
 
-- **126 automated tests.** The `detection_engine` package (87) covers patterns, checksums, scoring, token mapping, row-by-row table reading, sanitizer, AI output validation and a seeded recall fixture (100%). `privacy_guard` (13) covers digest-bound consent, tampering, expiry and the AI routing table. `document_engine` (9) checks EXIF stripping, pixel burning, when small print is enlarged for OCR, and that the rebuilt PDF has no text layer or metadata. The app tests (17) cover the full session pipeline, on-device AI validation (with a fake Gemini Nano), photo/QR region redaction, the cloud-refusal paths, the history hash chain, and widget smoke tests (including onboarding with system animations turned off).
+- **127 automated tests.** The `detection_engine` package (88) covers patterns, checksums, scoring, token mapping, row-by-row table reading, sanitizer, AI output validation and a seeded recall fixture (100%). `privacy_guard` (13) covers digest-bound consent, tampering, expiry and the AI routing table. `document_engine` (9) checks EXIF stripping, pixel burning, when small print is enlarged for OCR, and that the rebuilt PDF has no text layer or metadata. The app tests (17) cover the full session pipeline, on-device AI validation (with a fake Gemini Nano), photo/QR region redaction, the cloud-refusal paths, the history hash chain, and widget smoke tests (including onboarding with system animations turned off).
 - **The web build was exercised end-to-end in headless Chromium.** The run covered invoice image OCR → 9 findings → redaction → residual scan passed → JPEG export, then the PDF statement (2 pages, 11 findings) → rebuilt PDF, then the developer log → sanitized TXT. Downloaded files were inspected:
   - the PDF has 0 text objects, no `/Font`, `/Info` or `/Producer`, and no original values;
   - the JPEG has no EXIF;
