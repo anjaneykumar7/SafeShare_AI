@@ -23,22 +23,25 @@ footer{margin-top:48px;font-size:14px;color:var(--muted)}
 <body><main>
 <a class="brand" href="./"><span aria-hidden="true"></span>ShareLess</a>
 <h1>ShareLess Privacy Policy</h1>
-<p><em>Last updated: 29 November 2026.</em></p>
+<p><em>Last updated: 30 November 2026.</em></p>
 <p>ShareLess ("the app") finds sensitive details in screenshots, photos, PDFs and text and permanently blacks them out before you share them. This policy explains what the app does with your data. Contact: <a href="mailto:support@avcreations.in">support@avcreations.in</a>.</p>
-<h2>Summary</h2>
+<h2 id="summary">Summary</h2>
 <ul><li>No account. No advertising, analytics or tracking SDKs.</li><li>Your documents are processed <strong>on your device</strong> (or inside your browser on the web). They are not uploaded.</li><li>Cloud AI is <strong>optional</strong> and only runs after you approve the exact, sanitized text on the consent screen.</li></ul>
-<h2>What stays on your device</h2>
+<h2 id="what-stays-on-your-device">What stays on your device</h2>
 <ul><li>Original files, page images, OCR text and detected values. These are held in memory for the current session and cleared when you tap <em>Finish</em> or restart the app.</li><li>Settings, a metadata-only activity history (file name, type, counts, risk score, timestamps, a hash chain), and a metadata-only AI request log (provider, task, status, duration). You can turn history off and delete all of it.</li><li>Redacted copies you explicitly keep in the Library.</li></ul>
-<h2>What can leave your device</h2>
+<h2 id="what-can-leave-your-device">What can leave your device</h2>
 <ul><li><strong>Files you share or save.</strong> These are redacted outputs you send through the system share sheet or save dialog.</li><li><strong>Approved cloud AI requests.</strong> These contain only the sanitized text and (for Q&amp;A) your question, exactly as shown on the consent screen, plus fixed instructions. They are sent to Google through Firebase AI Logic and protected by Firebase App Check. Google processes them under the <a href="https://firebase.google.com/terms">Firebase terms</a> and its data retention policies. ShareLess does not store them on any server of its own.</li><li><strong>Firebase App Check.</strong> To stop abuse of the cloud AI, the app obtains an App Check token from Google, which uses device-integrity signals (Play Integrity). This happens only when the app talks to Firebase.</li><li><strong>On-device AI model.</strong> On supported phones, Gemini Nano is downloaded and managed by Android's AICore system service from Google. Your documents are not part of that download.</li><li><strong>Web only: engine downloads.</strong> If the OCR engine is not self-hosted, the browser downloads Tesseract.js engine files from jsDelivr the first time OCR runs. Your image is not sent.</li></ul>
 <p>Consent is bound to a SHA-256 digest of the exact payload and expires after 30 minutes. Any change (more redactions, a new question) needs fresh approval. <em>Local-only mode</em> disables cloud requests entirely.</p>
-<h2>Data deletion</h2>
-<p>All app data is stored on your device. Use <strong>Privacy → Delete everything</strong> in the app, or uninstall the app, to remove it. There is no account or server-side copy to delete.</p>
-<h2>Children</h2>
+<h2 id="data-deletion">Data deletion</h2>
+<p>ShareLess keeps your data only on your device: original files for the current session, settings, the activity history, the AI request log and the Library.</p>
+<p><strong>To delete it:</strong></p>
+<ul><li>In the app, open <strong>Privacy → Delete everything</strong>. This removes the history, the AI request log, the Library and the open document. Your settings stay until you uninstall the app.</li><li>Or uninstall the app, which removes all of its data from the device.</li><li>To ask about or request deletion of any data, email <strong><a href="mailto:support@avcreations.in">support@avcreations.in</a></strong>. We reply within 30 days.</li></ul>
+<p>ShareLess has no account and no server of its own, so there is no copy of your data held by us to delete. Text you approved for a cloud summary is processed by Google through Firebase AI Logic under Google's terms; App Check tokens are short-lived.</p>
+<h2 id="children">Children</h2>
 <p>ShareLess is not directed at children under 13 and does not knowingly collect data from them.</p>
-<h2>Limits</h2>
+<h2 id="limits">Limits</h2>
 <p>Automatic detection can miss information or flag non-sensitive text. Always review before sharing. ShareLess does not guarantee anonymity or compliance with any regulation. Deleting data in the app removes the app's copies only, not files you already shared.</p>
-<h2>Changes and contact</h2>
+<h2 id="changes-and-contact">Changes and contact</h2>
 <p>If this policy changes, the new version will be published at this address with a new date. Questions: <strong><a href="mailto:support@avcreations.in">support@avcreations.in</a></strong>.</p>
 <footer>ShareLess is open source (Apache 2.0): <a href="https://github.com/anjaneykumar7/SafeShare_AI">github.com/anjaneykumar7/SafeShare_AI</a></footer>
 </main></body></html>

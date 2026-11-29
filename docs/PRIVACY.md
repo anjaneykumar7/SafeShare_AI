@@ -1,6 +1,6 @@
 # ShareLess Privacy Policy
 
-_Last updated: 29 November 2026._
+_Last updated: 30 November 2026._
 
 ShareLess ("the app") finds sensitive details in screenshots, photos, PDFs and
 text and permanently blacks them out before you share them. This policy explains
@@ -51,9 +51,22 @@ minutes. Any change (more redactions, a new question) needs fresh approval.
 
 ## Data deletion
 
-All app data is stored on your device. Use **Privacy → Delete everything** in
-the app, or uninstall the app, to remove it. There is no account or server-side
-copy to delete.
+ShareLess keeps your data only on your device: original files for the current
+session, settings, the activity history, the AI request log and the Library.
+
+**To delete it:**
+
+* In the app, open **Privacy → Delete everything**. This removes the history,
+  the AI request log, the Library and the open document. Your settings stay
+  until you uninstall the app.
+* Or uninstall the app, which removes all of its data from the device.
+* To ask about or request deletion of any data, email
+  **support@avcreations.in**. We reply within 30 days.
+
+ShareLess has no account and no server of its own, so there is no copy of your
+data held by us to delete. Text you approved for a cloud summary is processed
+by Google through Firebase AI Logic under Google's terms; App Check tokens are
+short-lived.
 
 ## Children
 
