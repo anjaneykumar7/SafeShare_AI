@@ -28,7 +28,7 @@
   .redact::after {
     content: '';
     position: absolute;
-    left: -0.06em; right: -0.06em; top: 0.16em; bottom: 0.04em;
+    left: -0.06em; right: -0.06em; top: 0.07em; bottom: 0.04em;
     border-radius: 0.06em;
     background: theme('colors.ink');
     transform: scaleX(0);
