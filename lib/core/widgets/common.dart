@@ -1,9 +1,11 @@
 import 'package:detection_engine/detection_engine.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../ai/ai_models.dart';
 import 'motion.dart';
+import '../platform/device_words.dart';
 
 /// Logo mark: a page with one line blacked out and one highlighted.
 ///
@@ -461,13 +463,17 @@ class ProviderBadge extends StatelessWidget {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(cloud ? Icons.cloud_outlined : Icons.smartphone_outlined, size: 18, color: context.palette.muted),
+        Icon(
+          cloud ? Icons.cloud_outlined : (kIsWeb ? Icons.computer_outlined : Icons.smartphone_outlined),
+          size: 18,
+          color: context.palette.muted,
+        ),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
             cloud
                 ? 'Made by ${provider.label} from the redacted text you approved.'
-                : 'Made on this phone by ${provider.label}. Nothing was uploaded.',
+                : 'Made on this ${Here.device} by ${provider.label}. Nothing was uploaded.',
             style: context.text.bodySmall,
           ),
         ),

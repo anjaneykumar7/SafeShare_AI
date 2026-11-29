@@ -6,6 +6,7 @@ import '../../app/theme.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/illustrations.dart';
 import '../../core/widgets/motion.dart';
+import '../../core/platform/device_words.dart';
 
 enum _Art { redact, onDevice, consent }
 
@@ -26,7 +27,7 @@ const _slides = [
   ),
   _Slide(
     _Art.onDevice,
-    'It stays on your phone.',
+    'It stays on your ${Here.device}.',
     'Reading, finding and blacking out all happen here. No sign-in.',
     Duration(milliseconds: 4600),
   ),

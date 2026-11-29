@@ -12,6 +12,7 @@ import '../home/app_shell.dart';
 import '../redaction/apply_redactions.dart';
 import '../scanning/scan_session_cubit.dart';
 import '../scanning/scan_session_state.dart';
+import '../../core/platform/device_words.dart';
 
 /// Screen 13: scan results with review controls.
 class ResultsPage extends StatefulWidget {
@@ -207,7 +208,7 @@ class _HowChecked extends StatelessWidget {
       ('Rules', 'Patterns and checksums'),
       ('AI', ai != null ? '${ai.label}, $aiAdded added' : (state.contextualNote ?? 'Not used')),
       if (state.aiRejected > 0) ('AI ignored', '${state.aiRejected} unverified'),
-      ('Time', '${(state.analysisMs / 1000).toStringAsFixed(1)} s on this phone'),
+      ('Time', '${(state.analysisMs / 1000).toStringAsFixed(1)} s on this ${Here.device}'),
     ];
     final read = state.isText
         ? null

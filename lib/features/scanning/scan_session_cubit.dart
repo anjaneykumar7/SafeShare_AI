@@ -14,6 +14,7 @@ import '../../core/platform/platform_services.dart';
 import '../../core/storage/activity_log.dart';
 import '../../core/storage/settings_store.dart';
 import 'scan_session_state.dart';
+import '../../core/platform/device_words.dart';
 
 class _Cancelled implements Exception {
   const _Cancelled();
@@ -94,7 +95,7 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
         ? const [
             AnalysisStep('read', 'Reading text'),
             AnalysisStep('rules', 'Finding private details'),
-            AnalysisStep('ai', 'Checking with phone AI'),
+            AnalysisStep('ai', 'Checking with ${Here.device} AI'),
             AnalysisStep('score', 'Getting it ready'),
           ]
         : const [
@@ -102,7 +103,7 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
             AnalysisStep('ocr', 'Reading the text'),
             AnalysisStep('visual', 'Looking for photos and QR codes'),
             AnalysisStep('rules', 'Finding private details'),
-            AnalysisStep('ai', 'Checking with phone AI'),
+            AnalysisStep('ai', 'Checking with ${Here.device} AI'),
             AnalysisStep('score', 'Getting it ready'),
           ];
     emit(state.copyWith(

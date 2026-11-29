@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +11,7 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/motion.dart';
 import '../home/app_shell.dart';
 import '../settings/privacy_page.dart' show shortProvider;
+import '../../core/platform/device_words.dart';
 
 /// Screen 5: shows what this device can actually do, honestly.
 class CompatibilityPage extends StatefulWidget {
@@ -47,15 +49,16 @@ class _CompatibilityPageState extends State<CompatibilityPage> {
               status: !s.checked ? '…' : (s.ocrAvailable ? 'Ready' : 'Mark by hand'),
               ok: s.ocrAvailable,
             ),
-            _CheckRow(
-              title: 'Phone AI',
-              status: !s.checked
-                  ? '…'
-                  : s.onDevice.available
-                  ? shortProvider(s.onDevice.provider?.label)
-                  : 'Not available',
-              ok: s.onDevice.available,
-            ),
+            if (!kIsWeb || s.onDevice.available)
+              _CheckRow(
+                title: Here.ai,
+                status: !s.checked
+                    ? '…'
+                    : s.onDevice.available
+                    ? shortProvider(s.onDevice.provider?.label)
+                    : 'Not available',
+                ok: s.onDevice.available,
+              ),
             _CheckRow(title: 'Cloud AI', status: s.cloudReady ? 'Asks each time' : 'Off', ok: s.cloudReady),
             _CheckRow(title: 'Internet', status: s.online ? 'Online' : 'Offline, still works', ok: true),
           ];
@@ -125,7 +128,7 @@ class _ModelDownloadCardState extends State<ModelDownloadCard> {
       padding: const EdgeInsets.only(bottom: 10),
       child: InfoBanner(
         icon: Icons.download_for_offline_outlined,
-        title: downloading ? 'Downloading phone AI…' : 'Phone AI can be downloaded',
+        title: downloading ? 'Downloading ${Here.ai.toLowerCase()}…' : '${Here.ai} can be downloaded',
         message: downloading ? 'Keep the app open on Wi-Fi.' : 'Finds more and writes summaries, offline.',
         action: downloading
             ? const LinearProgressIndicator()

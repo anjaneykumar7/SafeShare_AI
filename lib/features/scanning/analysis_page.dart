@@ -12,6 +12,7 @@ import '../document_preview/preview_page.dart';
 import '../home/app_shell.dart';
 import 'scan_session_cubit.dart';
 import 'scan_session_state.dart';
+import '../../core/platform/device_words.dart';
 
 /// Screen 12: analysis progress with cancellation and local indicator.
 class AnalysisPage extends StatefulWidget {
@@ -107,7 +108,7 @@ class _AnalysisPageState extends State<AnalysisPage> {
                         children: [
                           Icon(Icons.lock_outline, size: 15, color: context.palette.muted),
                           const SizedBox(width: 6),
-                          Text('On this phone. Nothing is uploaded.', style: context.text.bodySmall),
+                          Text('${Here.onThis}. Nothing is uploaded.', style: context.text.bodySmall),
                         ],
                       ),
                     ],

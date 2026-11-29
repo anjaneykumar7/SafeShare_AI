@@ -1,4 +1,5 @@
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,6 +12,7 @@ import '../../core/storage/settings_store.dart';
 import '../../core/widgets/common.dart';
 import '../home/app_shell.dart';
 import '../onboarding/compatibility_page.dart';
+import '../../core/platform/device_words.dart';
 
 /// Screens 31 & 34: privacy settings and storage management.
 class PrivacyPage extends StatelessWidget {
@@ -57,22 +59,24 @@ class PrivacyPage extends StatelessWidget {
                 GroupCard(
                   title: 'AI',
                   children: [
-                    SettingRow(
-                      title: 'On this phone',
-                      value: ai.onDevice.available ? shortProvider(ai.onDevice.provider?.label) : 'Not available',
-                      onTap: () => context.push(Routes.aiDashboard),
-                    ),
+                    if (!kIsWeb || ai.onDevice.available)
+                      SettingRow(
+                        title: Here.onThis,
+                        value: ai.onDevice.available ? shortProvider(ai.onDevice.provider?.label) : 'Not available',
+                        onTap: () => context.push(Routes.aiDashboard),
+                      ),
                     SettingRow(
                       title: 'Cloud',
                       value: s.localOnlyMode ? 'Off' : (ai.cloudReady ? 'Asks each time' : 'Not set up'),
                       onTap: () => context.push(Routes.aiDashboard),
                     ),
                     SwitchRow(title: 'Never use the cloud', value: s.localOnlyMode, onChanged: settings.setLocalOnly),
-                    SwitchRow(
-                      title: 'Use phone AI to find more',
-                      value: s.useOnDeviceAiForDetection,
-                      onChanged: settings.setUseOnDeviceAi,
-                    ),
+                    if (!kIsWeb || ai.onDevice.available)
+                      SwitchRow(
+                        title: 'Use ${Here.device} AI to find more',
+                        value: s.useOnDeviceAiForDetection,
+                        onChanged: settings.setUseOnDeviceAi,
+                      ),
                   ],
                 ),
                 if (ai.onDevice.status == 'downloadable' || ai.onDevice.status == 'downloading') ...[

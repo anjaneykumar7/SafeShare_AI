@@ -53,6 +53,7 @@ app.*.map.json
 /web/ocr/
 # Local Firebase build configuration (never commit project credentials)
 firebase.env.json
+firebase.env.*.json
 .firebase/
 google-services.json
 GoogleService-Info.plist

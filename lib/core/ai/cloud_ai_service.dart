@@ -71,7 +71,7 @@ class CloudAiService {
         await FirebaseAppCheck.instance.activate(
           providerWeb: FirebaseSetup.recaptchaSiteKey.isEmpty
               ? null
-              : ReCaptchaV3Provider(FirebaseSetup.recaptchaSiteKey),
+              : ReCaptchaEnterpriseProvider(FirebaseSetup.recaptchaSiteKey),
           providerAndroid:
               debug ? AndroidDebugProvider(debugToken: token) : const AndroidPlayIntegrityProvider(),
           providerApple: debug ? AppleDebugProvider(debugToken: token) : const AppleAppAttestProvider(),

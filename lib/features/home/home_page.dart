@@ -15,6 +15,7 @@ import '../history/history_page.dart';
 import '../scanning/scan_session_cubit.dart';
 import '../scanning/scan_session_state.dart';
 import 'app_shell.dart';
+import '../../core/platform/device_words.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -35,7 +36,7 @@ class HomePage extends StatelessWidget {
                     const BrandTitle(),
                     const Spacer(),
                     IconButton(
-                      tooltip: 'AI on this phone',
+                      tooltip: 'AI on this ${Here.device}',
                       onPressed: () => context.push(Routes.aiDashboard),
                       icon: const Icon(Icons.tune),
                     ),
