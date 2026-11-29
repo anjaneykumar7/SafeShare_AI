@@ -1,6 +1,10 @@
-# Privacy Policy (draft)
+# ShareLess Privacy Policy
 
-_Last updated: 25 November 2026. This is a draft for the hackathon build and not legal advice._
+_Last updated: 29 November 2026._
+
+ShareLess ("the app") finds sensitive details in screenshots, photos, PDFs and
+text and permanently blacks them out before you share them. This policy explains
+what the app does with your data. Contact: support@avcreations.in.
 
 ## Summary
 
@@ -29,8 +33,14 @@ _Last updated: 25 November 2026. This is a draft for the hackathon build and not
   (for Q&A) your question, exactly as shown on the consent screen, plus fixed
   instructions. They are sent to Google through Firebase AI Logic and
   protected by Firebase App Check. Google processes them under the
-  [Firebase AI Logic terms](https://firebase.google.com/terms) and its data
-  retention policies.
+  [Firebase terms](https://firebase.google.com/terms) and its data
+  retention policies. ShareLess does not store them on any server of its own.
+* **Firebase App Check.** To stop abuse of the cloud AI, the app obtains an
+  App Check token from Google, which uses device-integrity signals (Play
+  Integrity). This happens only when the app talks to Firebase.
+* **On-device AI model.** On supported phones, Gemini Nano is downloaded and
+  managed by Android's AICore system service from Google. Your documents are
+  not part of that download.
 * **Web only: engine downloads.** If the OCR engine is not self-hosted, the
   browser downloads Tesseract.js engine files from jsDelivr the first time OCR
   runs. Your image is not sent.
@@ -39,9 +49,25 @@ Consent is bound to a SHA-256 digest of the exact payload and expires after 30
 minutes. Any change (more redactions, a new question) needs fresh approval.
 *Local-only mode* disables cloud requests entirely.
 
+## Data deletion
+
+All app data is stored on your device. Use **Privacy → Delete everything** in
+the app, or uninstall the app, to remove it. There is no account or server-side
+copy to delete.
+
+## Children
+
+ShareLess is not directed at children under 13 and does not knowingly collect
+data from them.
+
 ## Limits
 
 Automatic detection can miss information or flag non-sensitive text. Always
 review before sharing. ShareLess does not guarantee anonymity or compliance
 with any regulation. Deleting data in the app removes the app's copies only,
 not files you already shared.
+
+## Changes and contact
+
+If this policy changes, the new version will be published at this address with
+a new date. Questions: **support@avcreations.in**.

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShareLess Privacy Policy</title>
+<meta name="description" content="How ShareLess handles your data: documents stay on your device; cloud AI only runs on text you approve.">
+<style>
+:root{--bg:#F5F4F0;--ink:#151513;--muted:#5b5a55;--line:#e3e1da;--accent:#B7791F;--card:#fff}
+@media (prefers-color-scheme:dark){:root{--bg:#111110;--ink:#f1efe8;--muted:#a9a79f;--line:#2b2a27;--accent:#FFD84D;--card:#1a1a18}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.65 -apple-system,BlinkMacSystemFont,"Inter","Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:48px 20px 80px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:700;font-size:20px;text-decoration:none;color:var(--ink);margin-bottom:28px}
+.brand span{display:inline-block;width:36px;height:36px;border-radius:9px;background:#111;position:relative}
+.brand span::before,.brand span::after{content:"";position:absolute;left:8px;height:4px;border-radius:2px}
+.brand span::before{top:11px;width:20px;background:#fff;box-shadow:0 7px 0 #FFD84D}
+.brand span::after{top:25px;width:12px;background:#fff}
+h1{font-size:clamp(30px,6vw,42px);line-height:1.15;margin:0 0 8px;letter-spacing:-.02em}
+h2{font-size:22px;margin:36px 0 8px;padding-top:20px;border-top:1px solid var(--line)}
+p,li{color:var(--ink)} em{color:var(--muted)}
+ul{padding-left:22px} li{margin:8px 0}
+a{color:var(--accent);text-underline-offset:3px}
+footer{margin-top:48px;font-size:14px;color:var(--muted)}
+</style></head>
+<body><main>
+<a class="brand" href="./"><span aria-hidden="true"></span>ShareLess</a>
+<h1>ShareLess Privacy Policy</h1>
+<p><em>Last updated: 29 November 2026.</em></p>
+<p>ShareLess ("the app") finds sensitive details in screenshots, photos, PDFs and text and permanently blacks them out before you share them. This policy explains what the app does with your data. Contact: <a href="mailto:support@avcreations.in">support@avcreations.in</a>.</p>
+<h2>Summary</h2>
+<ul><li>No account. No advertising, analytics or tracking SDKs.</li><li>Your documents are processed <strong>on your device</strong> (or inside your browser on the web). They are not uploaded.</li><li>Cloud AI is <strong>optional</strong> and only runs after you approve the exact, sanitized text on the consent screen.</li></ul>
+<h2>What stays on your device</h2>
+<ul><li>Original files, page images, OCR text and detected values. These are held in memory for the current session and cleared when you tap <em>Finish</em> or restart the app.</li><li>Settings, a metadata-only activity history (file name, type, counts, risk score, timestamps, a hash chain), and a metadata-only AI request log (provider, task, status, duration). You can turn history off and delete all of it.</li><li>Redacted copies you explicitly keep in the Library.</li></ul>
+<h2>What can leave your device</h2>
+<ul><li><strong>Files you share or save.</strong> These are redacted outputs you send through the system share sheet or save dialog.</li><li><strong>Approved cloud AI requests.</strong> These contain only the sanitized text and (for Q&amp;A) your question, exactly as shown on the consent screen, plus fixed instructions. They are sent to Google through Firebase AI Logic and protected by Firebase App Check. Google processes them under the <a href="https://firebase.google.com/terms">Firebase terms</a> and its data retention policies. ShareLess does not store them on any server of its own.</li><li><strong>Firebase App Check.</strong> To stop abuse of the cloud AI, the app obtains an App Check token from Google, which uses device-integrity signals (Play Integrity). This happens only when the app talks to Firebase.</li><li><strong>On-device AI model.</strong> On supported phones, Gemini Nano is downloaded and managed by Android's AICore system service from Google. Your documents are not part of that download.</li><li><strong>Web only: engine downloads.</strong> If the OCR engine is not self-hosted, the browser downloads Tesseract.js engine files from jsDelivr the first time OCR runs. Your image is not sent.</li></ul>
+<p>Consent is bound to a SHA-256 digest of the exact payload and expires after 30 minutes. Any change (more redactions, a new question) needs fresh approval. <em>Local-only mode</em> disables cloud requests entirely.</p>
+<h2>Data deletion</h2>
+<p>All app data is stored on your device. Use <strong>Privacy → Delete everything</strong> in the app, or uninstall the app, to remove it. There is no account or server-side copy to delete.</p>
+<h2>Children</h2>
+<p>ShareLess is not directed at children under 13 and does not knowingly collect data from them.</p>
+<h2>Limits</h2>
+<p>Automatic detection can miss information or flag non-sensitive text. Always review before sharing. ShareLess does not guarantee anonymity or compliance with any regulation. Deleting data in the app removes the app's copies only, not files you already shared.</p>
+<h2>Changes and contact</h2>
+<p>If this policy changes, the new version will be published at this address with a new date. Questions: <strong><a href="mailto:support@avcreations.in">support@avcreations.in</a></strong>.</p>
+<footer>ShareLess is open source (Apache 2.0): <a href="https://github.com/anjaneykumar7/SafeShare_AI">github.com/anjaneykumar7/SafeShare_AI</a></footer>
+</main></body></html>
