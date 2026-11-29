@@ -8,9 +8,10 @@ Built for **#BuildHybridAI 2026** (Firebase Hybrid AI Hackathon) between 25 and 
 
 ## Try it
 
+- **Demo video (1:08):** https://youtu.be/_JLPFol0v9s. The app scenes are real screen recordings on an Android phone with Gemini Nano.
 - **Android APK:** the download link is on the Devpost project page. Allow installs from your browser or file manager, and open it. No sign-in, no payment.
 - **On-device AI** needs a phone with Gemini Nano (for example Pixel 9/10/11 or Galaxy S25/S26 series); ShareLess offers to download the model on first use, and prefers Gemini Nano 4 when the phone is enrolled in the AICore developer preview. On other phones detection still works with the rules engine, and cloud AI works for blacked-out text after you approve it.
-- **No Gemini Nano phone?** **Try a sample** on the home screen loads synthetic documents (no real personal data anywhere in this repository), and the demo video walks through the on-device flow.
+- **No Gemini Nano phone?** **Try a sample** on the home screen loads synthetic documents (no real personal data anywhere in this repository), and the demo video shows the on-device flow recorded on a real phone.
 
 ## How ShareLess uses Firebase AI Logic hybrid inference
 

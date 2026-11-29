@@ -60,28 +60,25 @@ No account, no payment.
 
 ---
 
-## Demo video (1:27)
+## Demo video (1:08)
 
-`ShareLess_demo.mp4`: 1920×1080, English voice-over (Indian male voice), well under the 3-minute limit. Only synthetic data is shown: the specimen Aadhaar letter from the app's samples.
+**YouTube:** https://youtu.be/_JLPFol0v9s
 
-- **App footage (0:31–1:06):** a real screen recording of ShareLess (web build, shown in a phone frame) scanning and blacking out the specimen letter.
-- **Firebase AI Logic scenes (0:16–0:31 and 1:06–1:21):** animated explanations of the two inference modes and the consent screen. The machine that recorded the footage has no Gemini Nano, so these can't be screen recordings yet (see below).
+1920×1080, English voice-over, well under the 3-minute limit. Only synthetic data is shown: the app's sample invoice and an ICAO specimen travel document.
+
+- **Real screen recordings (0:19–0:53):** ShareLess running on an Android phone with the Firebase-enabled APK. They show Gemini Nano available on the device, an offline scan in airplane mode, the consent screen, an answer from Gemini in the cloud, and the same feature answered by Gemini Nano offline. Every AI result on screen really ran; nothing in these scenes is animated.
+- **Animated scenes:** the hook, the redaction explainer (a specimen travel document being scanned and blacked out) and the closing cards.
 
 | Time | Shows | Voice-over |
 |---|---|---|
-| 0:00–0:09 | "Sent an Aadhaar card in a chat?" Chat cards fly in: Aadhaar, PAN card, voter slip, ABHA card, bank statement, passport | "Every day, we share ID cards and screenshots in chats. Each one carries a number, an address and a face that never needed to be shared." |
-| 0:09–0:16 | Animated app icon, "ShareLess: Black out before you share" | "ShareLess blacks them out, with Firebase AI Logic and Gemini Nano on your phone." |
-| 0:16–0:31 | Diagram: Firebase AI Logic hybrid inference SDK in the middle. On this phone: Gemini Nano, `ONLY_ON_DEVICE`, the original document. In the cloud: Gemini 3.5 Flash-Lite, `PREFER_IN_CLOUD`, blacked-out text only, after approval. "App Check protects every cloud request" | "Every model call goes through Firebase AI Logic. The original document is checked in only-on-device mode, with Gemini Nano, so it never leaves the phone. Only blacked-out text that you approve can reach the cloud." |
-| 0:31–0:46 | App: pick the specimen Aadhaar letter, reading on the device, 8 private details found | "Pick a screenshot. ShareLess reads it on the device. Checksum rules find the Aadhaar and enrolment numbers, names, address, phone and date of birth. On a Gemini Nano phone, the on-device model adds what rules miss." |
-| 0:46–1:06 | App: review the findings, draw an extra box, before/after slider, bars burned in and re-checked | "You stay in control. Draw over anything else, and compare before and after. The bars are burned into the pixels, and the result is checked again before you share." |
-| 1:06–1:21 | Consent screen: "Exactly what would be sent" with the blacked-out text and Approve. `PREFER_IN_CLOUD`: online, Gemini in the cloud; offline, Gemini Nano on the phone. "Each answer shows where it ran (inferenceSource)" | "Want a summary? You see exactly what would be sent. Approve it, and Firebase AI Logic runs it in prefer-in-cloud mode: Gemini in the cloud when online, Gemini Nano when offline. Each answer shows where it ran." |
-| 1:21–1:27 | "Share the picture. Not the details." App icon, "Built with Firebase AI Logic" | "Share the picture. Not the details. ShareLess." |
-
-Upload it to YouTube as **Public** (not Unlisted) early, because processing can take hours. Then paste the link into Devpost's video field.
-
-### Before uploading: record the AI running
-
-The judges' checklist asks to see real on-device inference, offline use and the cloud fallback. Record two portrait screen recordings with the Firebase-enabled APK, on a phone with Gemini Nano, and they replace the two animated scenes (same phone frame and captions as the other footage; the voice-over stays the same). About 15 seconds each; longer is fine, it is trimmed.
-
-1. **For 0:16–0:31:** Privacy shows "Gemini Nano" under *On this phone*; turn on airplane mode and scan a sample.
-2. **For 1:06–1:21:** with airplane mode off, tap Summarize, then Review, then Approve; the answer is labelled "cloud". Turn airplane mode on and ask a question; the answer is labelled "on this phone".
+| 0:00–0:08 | "Sent your passport in a chat?" Chat notifications with a passport scan, visa page, invoice, API-key screenshot, bank statement, insurance card | "Sent your passport in a chat? Passports, invoices, bank statements, screenshots. Your details, exposed." |
+| 0:07–0:11 | App icon and "ShareLess: Black it out before you share" | "ShareLess. Black it out, before you share." |
+| 0:11–0:19 | "Gemini Nano · on this phone": a specimen travel document is scanned; face, name, date of birth, passport number and MRZ (check digits) are flagged, then blacked out | "Gemini Nano, on your phone, finds the private details, through Firebase AI Logic. Then it blacks them out." |
+| 0:19–0:26 | **Recording:** Privacy shows "Gemini Nano" on this phone; airplane mode turns on | "This is a real recording. Gemini Nano, on this phone. Now, airplane mode on." |
+| 0:25–0:33 | **Recording:** the sample invoice is scanned offline (`ONLY_ON_DEVICE`): 8 found | "Scanned offline. Rules and Gemini Nano find eight details, and the original never leaves the phone." |
+| 0:33–0:38 | **Recording:** Black out; "8 blacked out. Re-checked, metadata removed." | "Burned into the pixels, then checked again, so nothing slips through." |
+| 0:38–0:45 | **Recording:** consent screen with the exact blacked-out text (placeholders), approve and send (`PREFER_IN_CLOUD`, App Check) | "For the cloud, you approve the exact text. Only blacked out text is sent, protected by App Check." |
+| 0:45–0:48 | **Recording:** "Made by Gemini (cloud, via Firebase AI Logic)" | "Online, Gemini answers in the cloud." |
+| 0:48–0:53 | **Recording:** airplane mode on; a question is answered "On-device · Gemini Nano (via Firebase AI Logic)" | "Offline, the same question is answered by Gemini Nano, on the phone." |
+| 0:53–1:01 | "25 detectors" (IBAN, card, MRZ, JWT, IP, GPS, date of birth, API key); "Original never leaves your phone" | "Twenty-five detectors, with checksums for cards, passports, and bank numbers. The original never leaves your phone." |
+| 1:01–1:08 | "Try it on Android" button (APK on Devpost, Apache 2.0); app icon, "Share the content, not the details" | "Try it on Android. ShareLess. Share the content, not the details." |
