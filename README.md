@@ -26,7 +26,7 @@ Every model call goes through Firebase AI Logic; nothing calls a model API direc
 | Summary / questions without consent | Blacked-out text | `ONLY_ON_DEVICE` | Gemini Nano |
 | Summary / questions after the user approves the exact text | Blacked-out text, digest-bound consent | `PREFER_IN_CLOUD` | Gemini 3.5 Flash-Lite in the cloud; Gemini Nano if the phone is offline. The app shows where it actually ran (`inferenceSource`) |
 
-Where it lives: Android, [`MainActivity.kt`](android/app/src/main/kotlin/app/shareless/MainActivity.kt) (`firebase-ai` + `firebase-ai-ondevice`, one `GenerativeModel` per `InferenceMode`, `OnDeviceExtension` to check and download Gemini Nano). Web, [`web/shareless_bridge.js`](web/shareless_bridge.js) (Firebase JS SDK `getGenerativeModel(..., {mode: ONLY_ON_DEVICE})`). Cloud from Dart, [`cloud_ai_service.dart`](lib/core/ai/cloud_ai_service.dart) (`firebase_ai`). Routing rules: [`ai_gateway.dart`](lib/core/ai/ai_gateway.dart) and [`packages/privacy_guard`](packages/privacy_guard). Firebase App Check protects every cloud request (Play Integrity on Play builds, a debug token in test builds).
+Where it lives: Android, [`MainActivity.kt`](android/app/src/main/kotlin/app/shareless/MainActivity.kt) (`firebase-ai` + `firebase-ai-ondevice`, one `GenerativeModel` per `InferenceMode`, `OnDeviceExtension` to check and download Gemini Nano). Web, [`web/shareless_bridge.js`](web/shareless_bridge.js) (Firebase JS SDK `getGenerativeModel(..., {mode: ONLY_ON_DEVICE})`). Cloud from Dart, [`cloud_ai_service.dart`](lib/core/ai/cloud_ai_service.dart) (`firebase_ai`). Routing rules: [`ai_gateway.dart`](lib/core/ai/ai_gateway.dart) and [`packages/privacy_guard`](packages/privacy_guard). Firebase App Check protects every cloud request (reCAPTCHA Enterprise on the web; on Android the hackathon build uses a registered debug token, and Play Integrity is the production provider in code).
 
 | Home | Results | Redaction editor | Export | History | Privacy |
 |---|---|---|---|---|---|
@@ -56,7 +56,7 @@ Where it lives: Android, [`MainActivity.kt`](android/app/src/main/kotlin/app/sha
 | Privacy settings, AI processing dashboard, detection preferences, compatibility check, help/about | Done |
 | Light/dark theme, Inter font bundled (no font CDN) | Done |
 
-**Not yet implemented** (PRD P1/P2): Android share intent and iOS share extension, encrypted library with biometric lock, signature and licence-plate detection, batch processing and custom regex rules, and subscriptions.
+**Not yet implemented** (PRD P1/P2): Android share intent with review (next release) and iOS share extension, encrypted library with biometric lock, signature and licence-plate detection, batch processing and custom regex rules, and subscriptions.
 
 ## Verified in this repository
 

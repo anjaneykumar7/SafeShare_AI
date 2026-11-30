@@ -45,7 +45,7 @@ Flutter (Android, web, iOS) with three pure-Dart packages: `detection_engine` (r
 
 ## What's next
 
-Android share-sheet integration (redact straight from WhatsApp), Firebase hybrid on iOS with Apple Foundation Models, and more document types.
+**Next release:** Android share intent with review. Share a screenshot, photo or PDF from WhatsApp, Gallery or Files straight into ShareLess, review what it found, black it out and send it on, without saving a copy first. After that: Firebase hybrid on iOS with Apple Foundation Models, and more document types.
 
 ## Built during the submission period
 
