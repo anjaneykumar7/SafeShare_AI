@@ -48,6 +48,7 @@ Where it lives: Android, [`MainActivity.kt`](android/app/src/main/kotlin/app/sha
 | Permanent redaction | Done: pixels overwritten; PDFs rebuilt image-only (no text layer, fonts, annotations, attachments or Info dictionary); EXIF/ICC/text chunks stripped |
 | Residual scan | Done: sanitized text re-scanned; redacted pixels re-read with OCR |
 | Export & share | Done: PNG / JPEG / PDF / sanitized TXT; native share sheet (Web Share or download on web) |
+| Share into ShareLess | Done (Android, 1.1.0): share an image, PDF or text from WhatsApp, Gallery or Files to ShareLess, review what it found, black it out and send it on. Read in memory from the sender's `content://` grant, never copied or uploaded ([`ShareIntentChannel.kt`](android/app/src/main/kotlin/app/shareless/ShareIntentChannel.kt), [`share_intake.dart`](lib/core/platform/share_intake.dart)) |
 | Cloud consent & hybrid summary | Done: exact payload preview, excluded counts, residual scan, digest-bound consent (30 min), Firebase AI Logic with App Check. **Requires your Firebase config** (see below) |
 | AI summary | On-device: Gemini Nano (Firebase AI Logic) if available, otherwise a deterministic rules summarizer (always offline). Cloud: Firebase AI Logic on approval (`PREFER_IN_CLOUD` on Android). Provider shown is always the one that actually ran |
 | Document Q&A | On-device model, or cloud with fresh consent per question |
@@ -56,11 +57,11 @@ Where it lives: Android, [`MainActivity.kt`](android/app/src/main/kotlin/app/sha
 | Privacy settings, AI processing dashboard, detection preferences, compatibility check, help/about | Done |
 | Light/dark theme, Inter font bundled (no font CDN) | Done |
 
-**Not yet implemented** (PRD P1/P2): Android share intent with review (next release) and iOS share extension, encrypted library with biometric lock, signature and licence-plate detection, batch processing and custom regex rules, and subscriptions.
+**Not yet implemented** (PRD P1/P2): iOS share extension, encrypted library with biometric lock, signature and licence-plate detection, batch processing and custom regex rules, and subscriptions.
 
 ## Verified in this repository
 
-- **131 automated tests.** The `detection_engine` package (91) covers patterns, checksums, scoring, token mapping, row-by-row table reading, sanitizer, AI output validation and a seeded recall fixture (100%). `privacy_guard` (13) covers digest-bound consent, tampering, expiry and the AI routing table. `document_engine` (9) checks EXIF stripping, pixel burning, when small print is enlarged for OCR, and that the rebuilt PDF has no text layer or metadata. The app tests (18) cover the full session pipeline, on-device AI validation (with a fake Gemini Nano), photo/QR region redaction, the cloud-refusal paths, the history hash chain, and widget smoke tests (including onboarding with system animations turned off).
+- **141 automated tests.** The `detection_engine` package (91) covers patterns, checksums, scoring, token mapping, row-by-row table reading, sanitizer, AI output validation and a seeded recall fixture (100%). `privacy_guard` (13) covers digest-bound consent, tampering, expiry and the AI routing table. `document_engine` (9) checks EXIF stripping, pixel burning, when small print is enlarged for OCR, and that the rebuilt PDF has no text layer or metadata. The app tests (28) cover the full session pipeline, on-device AI validation (with a fake Gemini Nano), photo/QR region redaction, the cloud-refusal paths, the history hash chain, opening files and text shared from other apps, and widget smoke tests (including onboarding with system animations turned off).
 - **The web build was exercised end-to-end in headless Chromium.** The run covered invoice image OCR → 9 findings → redaction → residual scan passed → JPEG export, then the PDF statement (2 pages, 11 findings) → rebuilt PDF, then the developer log → sanitized TXT. Downloaded files were inspected:
   - the PDF has 0 text objects, no `/Font`, `/Info` or `/Producer`, and no original values;
   - the JPEG has no EXIF;

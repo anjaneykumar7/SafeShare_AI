@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../core/ai/ai_gateway.dart';
 import '../core/ai/cloud_ai_service.dart';
 import '../core/platform/platform_services.dart';
+import '../core/platform/share_intake.dart';
 import '../core/storage/activity_log.dart';
 import '../core/storage/library_store.dart';
 import '../core/storage/settings_store.dart';
@@ -23,6 +24,7 @@ class AppServices {
     required this.library,
     required this.ai,
     required this.session,
+    required this.shareIntake,
   });
 
   factory AppServices.create({
@@ -72,6 +74,7 @@ class AppServices {
       library: library,
       ai: ai,
       session: session,
+      shareIntake: ShareIntake(),
     );
   }
 
@@ -83,6 +86,9 @@ class AppServices {
   final LibraryStore library;
   final AiGateway ai;
   final ScanSessionCubit session;
+
+  /// Files and text shared from other apps (Android share sheet).
+  final ShareIntake shareIntake;
 
   /// A fresh guard using the user's current detection options.
   PrivacyGuard guard() => PrivacyGuard(options: settings.state.detectionOptions);

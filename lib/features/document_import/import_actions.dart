@@ -10,6 +10,7 @@ import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../core/document/document_processor.dart';
 import '../../core/models/document.dart';
+import '../../core/platform/share_intake.dart';
 import '../../core/widgets/common.dart';
 
 class SampleDocument {
@@ -103,6 +104,49 @@ abstract final class ImportActions {
       _open(context, doc);
     } catch (e) {
       if (context.mounted) _fail(context, e);
+    }
+  }
+
+  /// Builds the document for something another app shared to ShareLess.
+  /// Throws [ImportException] when it can't be opened.
+  static ImportedDocument documentFromShare(SharedItem item, {String? id}) {
+    final docId = id ?? _id();
+    if (item.error != null) throw ImportException(item.error!);
+    final bytes = item.bytes;
+    if (bytes != null) {
+      final name = (item.name ?? '').trim();
+      return const DocumentProcessor().fromBytes(
+        id: docId,
+        name: name.isEmpty ? 'Shared file' : name,
+        bytes: bytes,
+        source: ImportSource.shared,
+      );
+    }
+    final subject = (item.name ?? '').trim();
+    final base = subject.isEmpty ? 'Shared text' : subject;
+    return const DocumentProcessor().fromText(
+      id: docId,
+      name: base.endsWith('.txt') ? base : '$base.txt',
+      text: item.text ?? '',
+      source: ImportSource.shared,
+    );
+  }
+
+  /// Opens a share from another app for review: images and PDFs go to the
+  /// preview, text is scanned straight away (as with pasted text).
+  static void openShared(BuildContext context, SharedItem item) {
+    try {
+      final doc = documentFromShare(item);
+      if (doc.kind == DocumentKind.text) {
+        context.services.session
+          ..load(doc)
+          ..analyze();
+        context.push(Routes.analyze);
+      } else {
+        _open(context, doc);
+      }
+    } catch (e) {
+      _fail(context, e);
     }
   }
 

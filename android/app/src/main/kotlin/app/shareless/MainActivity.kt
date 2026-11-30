@@ -1,5 +1,6 @@
 package app.shareless
 
+import android.content.Intent
 import com.google.firebase.Firebase
 import com.google.firebase.ai.DownloadStatus
 import com.google.firebase.ai.GenerativeModel
@@ -25,13 +26,27 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 class MainActivity : FlutterActivity() {
+    private var share: ShareIntentChannel? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         HybridAiChannel.register(flutterEngine)
+        share = ShareIntentChannel(this).also {
+            it.register(flutterEngine)
+            it.offer(intent, notify = false)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        share?.offer(intent, notify = true)
     }
 
     override fun onDestroy() {
         HybridAiChannel.release()
+        share?.release()
+        share = null
         super.onDestroy()
     }
 }

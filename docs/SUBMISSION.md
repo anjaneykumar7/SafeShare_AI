@@ -36,7 +36,7 @@ Consent is bound to the exact approved text by a SHA-256 digest and re-checked a
 
 ## How we built it
 
-Flutter (Android, web, iOS) with three pure-Dart packages: `detection_engine` (rules, checksums, OCR row reconstruction, risk score), `privacy_guard` (consent digests and routing policy) and `document_engine` (pixel burning, EXIF stripping, image-only PDF rebuild). Native Kotlin bridges Flutter to the Firebase AI Logic hybrid SDK, because the Flutter `firebase_ai` package doesn't expose on-device inference yet. 131 automated tests, all with synthetic data.
+Flutter (Android, web, iOS) with three pure-Dart packages: `detection_engine` (rules, checksums, OCR row reconstruction, risk score), `privacy_guard` (consent digests and routing policy) and `document_engine` (pixel burning, EXIF stripping, image-only PDF rebuild). Native Kotlin bridges Flutter to the Firebase AI Logic hybrid SDK, because the Flutter `firebase_ai` package doesn't expose on-device inference yet. 141 automated tests, all with synthetic data.
 
 ## Challenges
 
@@ -45,7 +45,7 @@ Flutter (Android, web, iOS) with three pure-Dart packages: `detection_engine` (r
 
 ## What's next
 
-**Next release:** Android share intent with review. Share a screenshot, photo or PDF from WhatsApp, Gallery or Files straight into ShareLess, review what it found, black it out and send it on, without saving a copy first. After that: Firebase hybrid on iOS with Apple Foundation Models, and more document types.
+**Next release (1.1.0, code on master):** Android share intent with review. Share a screenshot, photo, PDF or text from WhatsApp, Gallery or Files straight into ShareLess, review what it found, black it out and send it on, without saving a copy first. After that: Firebase hybrid on iOS with Apple Foundation Models, and more document types.
 
 ## Built during the submission period
 

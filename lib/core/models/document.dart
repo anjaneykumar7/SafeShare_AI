@@ -16,7 +16,8 @@ enum ImportSource {
   camera('Camera'),
   file('Files'),
   paste('Pasted text'),
-  sample('Sample');
+  sample('Sample'),
+  shared('Shared from an app');
 
   const ImportSource(this.label);
   final String label;
