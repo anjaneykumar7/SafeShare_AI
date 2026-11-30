@@ -46,7 +46,7 @@ Flutter (Android, web, iOS) with three pure-Dart packages: `detection_engine` (r
 
 ## What's next
 
-Firebase hybrid on iOS with Apple Foundation Models, sharing several files at once, and more document types.
+**ShareLess for iOS.** The Flutter app already builds for iOS; next is the same hybrid privacy model there: Firebase AI Logic hybrid inference with Apple Foundation Models on the iPhone for the original document, the cloud only for blacked-out text the user approved, and an iOS share extension so a screenshot can be blacked out straight from Photos, WhatsApp or Files. Then the App Store release and more document types.
 
 ## Built during the submission period
 
