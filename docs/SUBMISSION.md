@@ -22,6 +22,7 @@ ShareLess takes a screenshot, photo, PDF or pasted text and:
 2. Asks Gemini Nano, on the phone, to find what rules can't: names and context-dependent details. The original document never leaves the device.
 3. Shows what it found, lets the user untick or add anything, and burns black bars into the pixels. PDFs are rebuilt as images with no text layer or metadata, so nothing can be copied out from under the bars.
 4. Optionally summarises or answers questions about the blacked-out version. Only if the user approves the exact text does it go to Gemini in the cloud.
+5. Works from the share sheet (new in 1.1.0): in WhatsApp, Gallery or Files, tap Share → ShareLess on a screenshot, photo, PDF or text. It opens for review, the user blacks it out and sends it on, without saving a copy first. The shared file is read in memory on the phone, never uploaded.
 
 ## How we used Firebase AI Logic
 
@@ -45,7 +46,7 @@ Flutter (Android, web, iOS) with three pure-Dart packages: `detection_engine` (r
 
 ## What's next
 
-**Next release (1.1.0, code on master):** Android share intent with review. Share a screenshot, photo, PDF or text from WhatsApp, Gallery or Files straight into ShareLess, review what it found, black it out and send it on, without saving a copy first. After that: Firebase hybrid on iOS with Apple Foundation Models, and more document types.
+Firebase hybrid on iOS with Apple Foundation Models, sharing several files at once, and more document types.
 
 ## Built during the submission period
 
@@ -57,10 +58,11 @@ https://share-less.web.app/privacy.html (also at https://anjaneykumar7.github.io
 
 ## Testing instructions
 
-1. Install ShareLess from Google Play: https://play.google.com/store/apps/details?id=app.shareless (or download the APK from the link on this page and allow installs from your browser or file manager).
+1. Install ShareLess from Google Play: https://play.google.com/store/apps/details?id=app.shareless (or try it in a browser: https://share-less.web.app/).
 2. Open it, skip the intro, and tap **Try a sample** for synthetic documents, or choose any screenshot.
 3. On a phone with Gemini Nano, **Privacy** shows "Gemini Nano" under *On this phone*; tap **Download** if offered. Detection then runs on the phone, also in airplane mode.
 4. After a scan, tap **Black out**, then **Summarize**. Under *Longer summary from Cloud AI*, tap **Review** to see the consent screen with the exact blacked-out text. The answer is labelled with where it ran.
+5. Share into ShareLess (new in 1.1.0): in Gallery, WhatsApp or Files, tap **Share → ShareLess** on an image, PDF or text. It opens for review; black it out and share the result from Export.
 
 A browser version is at https://share-less.web.app: detection runs in the browser, and the cloud summary works after approval (Android is the main platform).
 
