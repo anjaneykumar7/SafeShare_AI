@@ -9,7 +9,8 @@ Built for **#BuildHybridAI 2026** (Firebase Hybrid AI Hackathon) between 25 and 
 ## Try it
 
 - **Demo video (1:08):** https://youtu.be/_JLPFol0v9s. The app scenes are real screen recordings on an Android phone with Gemini Nano.
-- **Android APK:** the download link is on the Devpost project page. Allow installs from your browser or file manager, and open it. No sign-in, no payment.
+- **Google Play:** ShareLess is live on Google Play: https://play.google.com/store/apps/details?id=app.shareless. No sign-in, no payment.
+- **Android APK:** a direct download link is on the Devpost project page. Allow installs from your browser or file manager, and open it.
 - **Web:** https://share-less.web.app (Firebase Hosting). Reading and detection run in your browser. The cloud summary works after you approve the blacked-out text (Firebase AI Logic, App Check with reCAPTCHA Enterprise); on-device AI uses Chrome's Gemini Nano where the browser has it. Android is the main platform.
 - **On-device AI** needs a phone with Gemini Nano (for example Pixel 9/10/11 or Galaxy S25/S26 series); ShareLess offers to download the model on first use, and prefers Gemini Nano 4 when the phone is enrolled in the AICore developer preview. On other phones detection still works with the rules engine, and cloud AI works for blacked-out text after you approve it.
 - **No Gemini Nano phone?** **Try a sample** on the home screen loads synthetic documents (no real personal data anywhere in this repository), and the demo video shows the on-device flow recorded on a real phone.

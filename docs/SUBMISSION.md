@@ -8,6 +8,8 @@ Share the picture, not the details. ShareLess finds and permanently blacks out I
 
 ## Platforms
 
+Live on Google Play: https://play.google.com/store/apps/details?id=app.shareless
+
 Android (Gemini Nano through Firebase AI Logic), Web (Chrome's Gemini Nano through the Firebase JS SDK).
 
 ## What it does
@@ -55,7 +57,7 @@ https://share-less.web.app/privacy.html (also at https://anjaneykumar7.github.io
 
 ## Testing instructions
 
-1. Download the APK from the link on this page and install it (allow installs from your browser or file manager).
+1. Install ShareLess from Google Play: https://play.google.com/store/apps/details?id=app.shareless (or download the APK from the link on this page and allow installs from your browser or file manager).
 2. Open it, skip the intro, and tap **Try a sample** for synthetic documents, or choose any screenshot.
 3. On a phone with Gemini Nano, **Privacy** shows "Gemini Nano" under *On this phone*; tap **Download** if offered. Detection then runs on the phone, also in airplane mode.
 4. After a scan, tap **Black out**, then **Summarize**. Under *Longer summary from Cloud AI*, tap **Review** to see the consent screen with the exact blacked-out text. The answer is labelled with where it ran.
