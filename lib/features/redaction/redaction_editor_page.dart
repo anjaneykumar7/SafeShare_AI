@@ -37,26 +37,52 @@ class _RedactionEditorPageState extends State<RedactionEditorPage> {
   Future<void> _addTerm(BuildContext context) async {
     final cubit = context.read<ScanSessionCubit>();
     final controller = TextEditingController();
-    final term = await showDialog<String>(
+    var isRegex = false;
+    final result = await showDialog<(String, bool)>(
       context: context,
-      builder: (dialog) => AlertDialog(
-        title: const Text('Black out a word'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          decoration: const InputDecoration(hintText: 'Word or phrase'),
-          onSubmitted: (v) => Navigator.pop(dialog, v),
+      builder: (dialog) => StatefulBuilder(
+        builder: (dialog, setDialogState) => AlertDialog(
+          title: const Text('Black out a word or pattern'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                controller: controller,
+                autofocus: true,
+                decoration: InputDecoration(
+                  hintText: isRegex ? r'e.g. EMP-\d{5}' : 'Word or phrase',
+                ),
+                onSubmitted: (v) => Navigator.pop(dialog, (v, isRegex)),
+              ),
+              const SizedBox(height: 8),
+              CheckboxListTile(
+                contentPadding: EdgeInsets.zero,
+                controlAffinity: ListTileControlAffinity.leading,
+                title: const Text('Match as pattern (regex)'),
+                value: isRegex,
+                onChanged: (v) => setDialogState(() => isRegex = v ?? false),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialog, (controller.text, isRegex)),
+              child: const Text('Black out'),
+            ),
+          ],
         ),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(dialog), child: const Text('Cancel')),
-          FilledButton(onPressed: () => Navigator.pop(dialog, controller.text), child: const Text('Black out')),
-        ],
       ),
     );
     controller.dispose();
-    if (term == null || term.trim().isEmpty || !context.mounted) return;
-    final n = cubit.addCustomTerm(term);
-    showSnack(context, n == 0 ? 'Not found.' : '$n found.');
+    if (result == null || result.$1.trim().isEmpty || !context.mounted) return;
+    final n = cubit.addCustomTerm(result.$1, isRegex: result.$2);
+    if (n < 0) {
+      showSnack(context, 'Invalid regular expression.');
+    } else {
+      showSnack(context, n == 0 ? 'Not found.' : '$n found.');
+    }
   }
 
   void _onTapBox(BuildContext context, ScanSessionState s, String id) {

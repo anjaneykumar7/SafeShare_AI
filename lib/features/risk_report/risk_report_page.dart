@@ -64,6 +64,22 @@ class RiskReportPage extends StatelessWidget {
                                   '${s.findings.length} sensitive item${s.findings.length == 1 ? '' : 's'} in ${s.document!.name}',
                                   style: context.text.bodyMedium,
                                 ),
+                                if (s.classification != null && s.classification!.type != DocumentType.general) ...[
+                                  const SizedBox(height: 6),
+                                  Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(documentTypeIcon(s.classification!.type), size: 15, color: context.palette.muted),
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          s.classification!.type.label,
+                                          style: context.text.bodySmall?.copyWith(color: context.palette.title),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
                               ],
                             ),
                           ),
@@ -120,6 +136,29 @@ class RiskReportPage extends StatelessWidget {
                               ),
                           ],
                         ),
+                      ),
+                      const SectionHeader('By specific type'),
+                      Builder(
+                        builder: (context) {
+                          final byCat = <SensitiveCategory, int>{};
+                          for (final f in s.findings) {
+                            byCat[f.category] = (byCat[f.category] ?? 0) + 1;
+                          }
+                          final sorted = byCat.entries.toList()
+                            ..sort((a, b) => b.value.compareTo(a.value));
+                          return Wrap(
+                            spacing: 8,
+                            runSpacing: 8,
+                            children: [
+                              for (final e in sorted)
+                                StatusPill(
+                                  label: '${e.key.label}: ${e.value}',
+                                  color: severityColor(e.key.defaultSeverity),
+                                  icon: categoryIcon(e.key),
+                                ),
+                            ],
+                          );
+                        },
                       ),
                       const SectionHeader('By severity'),
                       Wrap(

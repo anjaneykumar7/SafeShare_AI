@@ -48,6 +48,10 @@ class _ResultsPageState extends State<ResultsPage> {
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
                       _Headline(state: s),
+                      if (s.classification != null && s.classification!.type != DocumentType.general) ...[
+                        const SizedBox(height: 8),
+                        _DocumentTypeBadge(classification: s.classification!),
+                      ],
                       const SizedBox(height: 14),
                       _DocumentPreview(
                         state: s,
@@ -193,6 +197,79 @@ class _Headline extends StatelessWidget {
   }
 }
 
+class _DocumentTypeBadge extends StatelessWidget {
+  const _DocumentTypeBadge({required this.classification});
+  final DocumentClassification classification;
+
+  @override
+  Widget build(BuildContext context) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: classification.cues.isEmpty
+            ? null
+            : () => showDialog<void>(
+                  context: context,
+                  builder: (d) => AlertDialog(
+                    title: Row(
+                      children: [
+                        Icon(documentTypeIcon(classification.type), size: 22),
+                        const SizedBox(width: 8),
+                        Expanded(child: Text(classification.type.label)),
+                      ],
+                    ),
+                    content: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          '${classification.type.groupLabel} · ${(classification.confidence * 100).round()}% match',
+                          style: context.text.bodySmall,
+                        ),
+                        const SizedBox(height: 12),
+                        for (final cue in classification.cues)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 2),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text('• '),
+                                Expanded(child: Text(cue, style: context.text.bodyMedium)),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.pop(d), child: const Text('Close')),
+                    ],
+                  ),
+                ),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+          decoration: BoxDecoration(
+            color: context.palette.tint,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: context.palette.border),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(documentTypeIcon(classification.type), size: 16, color: context.palette.title),
+              const SizedBox(width: 6),
+              Text(
+                'Looks like: ${classification.type.label}',
+                style: context.text.labelMedium?.copyWith(color: context.palette.title),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// Collapsed by default: which engines ran and the text the phone read.
 class _HowChecked extends StatelessWidget {
   const _HowChecked({required this.state});
@@ -203,6 +280,8 @@ class _HowChecked extends StatelessWidget {
     final ai = state.contextualProvider;
     final aiAdded = state.findings.where((f) => f.source == DetectionSource.onDeviceAi).length;
     final rows = <(String, String)>[
+      if (state.classification != null && state.classification!.type != DocumentType.general)
+        ('Document', '${state.classification!.type.label} (${(state.classification!.confidence * 100).round()}%)'),
       if (state.ocrEngine != null) ('Text', state.ocrEngine!),
       if (state.visualEngine != null) ('Photos, codes', state.visualEngine!),
       ('Rules', 'Patterns and checksums'),
@@ -375,6 +454,8 @@ class FindingTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final f = finding;
     final strong = f.severity == Severity.high || f.severity == Severity.critical;
+    final phoneCountry = f.category == SensitiveCategory.phone ? identifyPhoneCountry(f.value) : null;
+    final title = phoneCountry != null ? '${f.category.label} · ${phoneCountry.name}' : f.category.label;
     return InkWell(
       onTap: onTap,
       child: Padding(
@@ -385,7 +466,7 @@ class FindingTile extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(f.category.label, style: context.text.titleSmall),
+                  Text(title, style: context.text.titleSmall),
                   const SizedBox(height: 2),
                   Text(
                     f.value.isEmpty ? 'On page ${f.pageIndex + 1}' : f.maskedValue,
@@ -442,8 +523,10 @@ class _FindingDetailsState extends State<_FindingDetails> {
     final line = s.isText
         ? '\n'.allMatches(s.textPage!.text.substring(0, f.start)).length + 1
         : null;
+    final phoneCountry = f.category == SensitiveCategory.phone ? identifyPhoneCountry(f.value) : null;
     final rows = <(String, String)>[
       ('Found by', '${f.source.label}${f.checksumVerified ? ', checksum ok' : ''}'),
+      if (phoneCountry != null) ('Country code', '${phoneCountry.dialCode} (${phoneCountry.name})'),
       ('Confidence', '${(f.confidence * 100).round()}%'),
       ('Where', s.isText ? 'Line $line' : 'Page ${f.pageIndex + 1}'),
       if (f.reason != null) ('Why', f.reason!),

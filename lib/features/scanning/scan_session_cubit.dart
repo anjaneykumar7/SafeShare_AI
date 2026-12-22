@@ -318,6 +318,10 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
         boxes[f.id] = page.text.boxesForRange(f.start, f.end, padding: 4);
       }
       final risk = const RiskScorer().assess(findings);
+      final fullText = textPage != null
+          ? textPage.text
+          : pages.map((p) => p.text.text).join('\n\n');
+      final classification = const DocumentClassifier().classify(fullText, findings);
       step('score', StepStatus.done, progress: 1);
 
       emit(state.copyWith(
@@ -334,6 +338,7 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
         aiRejected: rejected,
         analysisMs: sw.elapsedMilliseconds,
         visualEngine: visualLabel,
+        classification: classification,
       ));
       unawaited(_activity.record(
         kind: ActivityKind.scan,
@@ -467,15 +472,22 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
   void removeManualRegion(String id) =>
       _edit(manual: state.manual.where((m) => m.id != id).toList());
 
-  /// Redacts every occurrence of [term] (case-insensitive). Returns the number
-  /// of occurrences found.
-  int addCustomTerm(String term) {
+  /// Redacts every occurrence of [term] (case-insensitive, or as a regex when
+  /// [isRegex] is true). Returns the number of occurrences found, or `-1` when
+  /// [isRegex] is true and [term] is not a valid regular expression.
+  int addCustomTerm(String term, {bool isRegex = false}) {
     final t = term.trim();
     if (t.length < 2) return 0;
-    final re = RegExp(RegExp.escape(t), caseSensitive: false);
+    final RegExp re;
+    try {
+      re = RegExp(isRegex ? t : RegExp.escape(t), caseSensitive: false);
+    } on FormatException {
+      return -1;
+    }
     if (state.isText && state.textPage != null) {
       final ranges = [
-        for (final m in re.allMatches(state.textPage!.text)) ManualRange(m.start, m.end),
+        for (final m in re.allMatches(state.textPage!.text))
+          if (m.end > m.start) ManualRange(m.start, m.end),
       ];
       if (ranges.isNotEmpty) _edit(manualRanges: [...state.manualRanges, ...ranges]);
       return ranges.length;
@@ -484,6 +496,7 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
     var n = 0;
     for (final p in state.pages) {
       for (final m in re.allMatches(p.text.text)) {
+        if (m.end <= m.start) continue;
         for (final b in p.text.boxesForRange(m.start, m.end, padding: 4)) {
           regions.add(ManualRegion(id: 'm_${DateTime.now().microsecondsSinceEpoch}_$n', pageIndex: p.index, rect: b));
           n++;
@@ -491,7 +504,9 @@ class ScanSessionCubit extends Cubit<ScanSessionState> {
       }
     }
     if (regions.isNotEmpty) _edit(manual: [...state.manual, ...regions]);
-    return regions.isEmpty ? 0 : re.allMatches(state.pages.map((p) => p.text.text).join('\n')).length;
+    return regions.isEmpty
+        ? 0
+        : re.allMatches(state.pages.map((p) => p.text.text).join('\n')).where((m) => m.end > m.start).length;
   }
 
   void undo() {

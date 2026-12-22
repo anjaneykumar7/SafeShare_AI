@@ -794,4 +794,239 @@ aws key AKIAIOSFODNN7EXAMPLE from 198.51.100.7
       expect(hits / seeded.length, greaterThan(0.95));
     });
   });
+
+  group('phone numbers with country codes', () {
+    test('identifyPhoneCountry resolves common E.164 calling codes', () {
+      expect(identifyPhoneCountry('+91 98765 43210')?.name, 'India');
+      expect(identifyPhoneCountry('(+91) 98765-43210')?.dialCode, '+91');
+      expect(identifyPhoneCountry('0044 7911 123456')?.name, 'United Kingdom');
+      expect(identifyPhoneCountry('+1 (415) 555-0199')?.name, 'US / Canada');
+      expect(identifyPhoneCountry('+971 50 123 4567')?.name, 'UAE');
+      expect(identifyPhoneCountry('+65 8123 4567')?.name, 'Singapore');
+      expect(identifyPhoneCountry('+61 412 345 678')?.name, 'Australia');
+      expect(identifyPhoneCountry('+49 (0)30 12345678')?.name, 'Germany');
+      expect(identifyPhoneCountry('+81 90-1234-5678')?.name, 'Japan');
+      expect(identifyPhoneCountry('tel:+14155550199')?.name, 'US / Canada');
+      expect(identifyPhoneCountry('https://wa.me/919876543210')?.name, 'India');
+      expect(identifyPhoneCountry('91-98765-43210')?.name, 'India');
+      expect(identifyPhoneCountry('9876543210'), isNull);
+    });
+
+    test('detects international formats with +, (+CC), 00CC, trunk (0), dashes and links', () {
+      const samples = [
+        ('+91 98765 43210', '+91', 'India'),
+        ('(+91) 98765-43210', '+91', 'India'),
+        ('0091 98765 43210', '+91', 'India'),
+        ('91-98765-43210', '+91', 'India'),
+        ('+91\u201398765\u201343210', '+91', 'India'),
+        ('+1 (415) 555-0199', '+1', 'US / Canada'),
+        ('(+1) 415.555.0199', '+1', 'US / Canada'),
+        ('001-202-555-0147', '+1', 'US / Canada'),
+        ('+44 (0) 7911 123456', '+44', 'United Kingdom'),
+        ('00 44 20 7946 0958', '+44', 'United Kingdom'),
+        ('(+65) 8123 4567', '+65', 'Singapore'),
+        ('+971 50 123 4567', '+971', 'UAE'),
+        ('+49 (0)30 12345678', '+49', 'Germany'),
+        ('+81 90-1234-5678', '+81', 'Japan'),
+        ('+61 4 1234 5678', '+61', 'Australia'),
+      ];
+      for (final (num, dial, country) in samples) {
+        final f = first('Contact: $num', SensitiveCategory.phone);
+        expect(f, isNotNull, reason: 'missed $num');
+        expect(f!.value, num, reason: 'exact span for $num');
+        expect(f.reason, contains(country), reason: '$num -> ${f.reason}');
+        expect(identifyPhoneCountry(f.value)?.dialCode, dial, reason: num);
+      }
+    });
+
+    test('detects tel: and wa.me/ links and contextual local formats', () {
+      expect(first('Dial tel:+447911123456 now', SensitiveCategory.phone)?.value, '+447911123456');
+      expect(first('Chat https://wa.me/919876543210', SensitiveCategory.phone)?.value, '919876543210');
+      expect(first('Phone: (415) 555-0199', SensitiveCategory.phone)?.value, '(415) 555-0199');
+      expect(first('Tel: 07911 123456', SensitiveCategory.phone)?.value, '07911 123456');
+    });
+
+    test('rejects dates, money amounts and repeated digits', () {
+      expect(cats('Date: 2026-12-22'), isNot(contains(SensitiveCategory.phone)));
+      expect(cats('Amount: \$1234567890'), isNot(contains(SensitiveCategory.phone)));
+      expect(cats('Code: +999999999999'), isNot(contains(SensitiveCategory.phone)));
+      expect(cats('Ref: +12345678.90'), isNot(contains(SensitiveCategory.phone)));
+    });
+  });
+
+  group('new ID checksums and detectors', () {
+    String validGstin() {
+      const base = '27ABCPE1234F1Z';
+      return '$base${gstinCheckChar(base)}';
+    }
+
+    String validNric() {
+      const base = 'S1234567';
+      return '$base${nricCheckChar(base)}';
+    }
+
+    String validVin() {
+      const raw = '1M8GDM9A0KP042788';
+      final c = vinCheckChar(raw);
+      return '${raw.substring(0, 8)}$c${raw.substring(9)}';
+    }
+
+    test('new checksum validators accept valid and reject corrupted values', () {
+      final g = validGstin();
+      expect(gstinValid(g), isTrue);
+      expect(gstinValid('${g.substring(0, 14)}${g[14] == '0' ? '1' : '0'}'), isFalse);
+
+      final n = validNric();
+      expect(nricValid(n), isTrue);
+      expect(nricValid('${n.substring(0, 8)}${n[8] == 'A' ? 'B' : 'A'}'), isFalse);
+
+      final v = validVin();
+      expect(vinValid(v), isTrue);
+      expect(vinValid('${v.substring(0, 8)}${v[8] == '0' ? '1' : '0'}${v.substring(9)}'), isFalse);
+
+      expect(ssnStructureValid('123-45-6789'), isTrue);
+      expect(ssnStructureValid('666-45-6789'), isFalse);
+      expect(ssnStructureValid('900-45-6789'), isFalse);
+      expect(ssnStructureValid('123-00-6789'), isFalse);
+
+      expect(ninoStructureValid('AB 12 34 56 C'), isTrue);
+      expect(ninoStructureValid('GB 12 34 56 C'), isFalse);
+      expect(ninoStructureValid('AB 12 34 56 Z'), isFalse);
+
+      expect(sinValid('046 454 286'), isFalse); // leading 0 rejected
+      expect(sinValid('130 692 544'), isTrue); // passes Luhn
+      expect(sinValid('130 692 545'), isFalse);
+
+      expect(tfnValid('123 456 782'), isTrue);
+      expect(tfnValid('123 456 783'), isFalse);
+
+      expect(abaRoutingValid('021000021'), isTrue);
+      expect(abaRoutingValid('021000022'), isFalse);
+    });
+
+    test('GSTIN wins over its embedded PAN, plus TAN, CIN and US EIN', () {
+      final g = validGstin();
+      final f = first('GSTIN: $g', SensitiveCategory.taxId);
+      expect(f, isNotNull);
+      expect(f!.value, g);
+      expect(f.checksumVerified, isTrue);
+      expect(cats('GSTIN: $g'), isNot(contains(SensitiveCategory.pan)));
+
+      expect(first('TAN: BLRA12345B', SensitiveCategory.taxId)?.value, 'BLRA12345B');
+      expect(first('CIN: L17110MH1973PLC019786', SensitiveCategory.taxId)?.value, 'L17110MH1973PLC019786');
+      expect(first('EIN: 12-3456789', SensitiveCategory.taxId)?.value, '12-3456789');
+    });
+
+    test('international national IDs (SSN, ITIN, NINO, NRIC, SIN, TFN, Emirates ID)', () {
+      expect(first('SSN: 123-45-6789', SensitiveCategory.nationalId)?.value, '123-45-6789');
+      expect(first('ITIN: 912-70-1234', SensitiveCategory.nationalId)?.value, '912-70-1234');
+      expect(first('NI No: AB 12 34 56 C', SensitiveCategory.nationalId)?.value, 'AB 12 34 56 C');
+      final nric = validNric();
+      expect(first('NRIC: $nric', SensitiveCategory.nationalId)?.checksumVerified, isTrue);
+      expect(first('SIN: 130 692 544', SensitiveCategory.nationalId)?.checksumVerified, isTrue);
+      expect(first('TFN: 123 456 782', SensitiveCategory.nationalId)?.checksumVerified, isTrue);
+      expect(first('Emirates ID: 784-1990-1234567-1', SensitiveCategory.nationalId)?.value, '784-1990-1234567-1');
+    });
+
+    test('visa/OCI, driving licences, ration card, employment IDs, vehicle/VIN, routing, CVV', () {
+      expect(first('Visa No: V12345678', SensitiveCategory.visaPermit)?.value, 'V12345678');
+      expect(first('OCI Card: A9876543', SensitiveCategory.visaPermit)?.value, 'A9876543');
+      expect(first('USCIS A-Number: A-123-456-789', SensitiveCategory.visaPermit)?.value, 'A-123-456-789');
+      expect(first('Driving Licence: SMITH801234SM9AB', SensitiveCategory.drivingLicence)?.value, 'SMITH801234SM9AB');
+      expect(first('Ration Card No: BPL-2026-445566', SensitiveCategory.rationCard)?.value, 'BPL-2026-445566');
+      expect(first('UAN: 100987654321', SensitiveCategory.employmentId)?.value, '100987654321');
+      expect(first('PF No: MH/BAN/1234567/000/0012345', SensitiveCategory.employmentId)?.value, 'MH/BAN/1234567/000/0012345');
+      expect(first('ESIC No: 1234567890', SensitiveCategory.employmentId)?.value, '1234567890');
+      expect(first('PRAN: 110099887766', SensitiveCategory.employmentId)?.value, '110099887766');
+      expect(first('Vehicle No: MH 12 AB 1234', SensitiveCategory.vehicleNumber)?.value, 'MH 12 AB 1234');
+      expect(first('Reg No: 22 BH 1234 AA', SensitiveCategory.vehicleNumber)?.value, '22 BH 1234 AA');
+      final vin = validVin();
+      expect(first('VIN: $vin', SensitiveCategory.vehicleNumber)?.checksumVerified, isTrue);
+      expect(first('SWIFT: HDFCINBBXXX', SensitiveCategory.routingCode)?.value, 'HDFCINBBXXX');
+      expect(first('ABA Routing: 021000021', SensitiveCategory.routingCode)?.checksumVerified, isTrue);
+      expect(first('CVV: 482', SensitiveCategory.card)?.value, '482');
+    });
+
+    test('modern API key patterns (Razorpay, HuggingFace, Stripe webhook, Twilio SID)', () {
+      expect(cats('key=rzp_live_1234567890abcdef'), contains(SensitiveCategory.apiKey));
+      expect(cats('HF_TOKEN=hf_abcdefghijklmnopqrstuvwxyz1234'), contains(SensitiveCategory.apiKey));
+      expect(cats('STRIPE_WHSEC=whsec_1234567890abcdefghijkl'), contains(SensitiveCategory.apiKey));
+      expect(cats('SID=${'AC'}${'0123456789abcdef' * 2}'), contains(SensitiveCategory.apiKey));
+    });
+
+    test('MRZ TD1 (3-line national ID card) and TD2 (visa)', () {
+      const td1Doc = 'D23145890';
+      const td1Dob = '740812';
+      const td1Exp = '300415';
+      final td1 = 'I<UTOD23145890${mrzCheckDigit(td1Doc)}<<<<<<<<<<<<<<<\n'
+          '$td1Dob${mrzCheckDigit(td1Dob)}F$td1Exp${mrzCheckDigit(td1Exp)}UTO<<<<<<<<<<<0\n'
+          'ERIKSSON<<ANNA<MARIA<<<<<<<<<<\n'
+          'DOB: 12/08/1974';
+      final foundTd1 = engine.detect(td1);
+      expect(foundTd1.any((f) => f.category == SensitiveCategory.nationalId && f.checksumVerified), isTrue);
+      expect(foundTd1.any((f) => f.category == SensitiveCategory.dateOfBirth && f.value == '12/08/1974'), isTrue);
+
+      const vDoc = 'V9876543<';
+      const vDob = '900520';
+      const vExp = '290101';
+      final td2Visa = 'V<INDRAO<<MEERA<<<<<<<<<<<<<<<<<<<<<\n'
+          '$vDoc${mrzCheckDigit(vDoc)}IND$vDob${mrzCheckDigit(vDob)}F$vExp${mrzCheckDigit(vExp)}<<<<<<<<';
+      expect(cats(td2Visa), contains(SensitiveCategory.visaPermit));
+    });
+  });
+
+  group('document classification', () {
+    const classifier = DocumentClassifier();
+
+    test('identifies Indian and international documents accurately', () {
+      expect(
+        classifier.classify('UNIQUE IDENTIFICATION AUTHORITY OF INDIA\nEnrolment No: 1234/56789/01234').type,
+        DocumentType.aadhaarCard,
+      );
+      expect(
+        classifier.classify('INCOME TAX DEPARTMENT\nPermanent Account Number\nBNZPK7342Q').type,
+        DocumentType.panCard,
+      );
+      expect(
+        classifier.classify('ELECTION COMMISSION OF INDIA\nPHOTO VOTER SLIP\nEPIC No: ABC1234567').type,
+        DocumentType.voterId,
+      );
+      expect(
+        classifier.classify('Ayushman Bharat Health Account\nABHA Number: 91-1234-5678-9012\n91123456789012@abdm').type,
+        DocumentType.abhaCard,
+      );
+      expect(
+        classifier.classify('TAX INVOICE\nGSTIN: 27ABCPE1234F1Z5\nBill To:\nSubtotal\nTotal: Rs 12,500').type,
+        DocumentType.invoice,
+      );
+      expect(
+        classifier.classify('SALARY SLIP\nNet Pay: 85000\nGross Earnings\nUAN: 100987654321\nEPF').type,
+        DocumentType.salarySlip,
+      );
+      expect(
+        classifier.classify('FORM 16\nAssessment Year 2026-27\nTax Deducted at Source\nTAN: BLRA12345B').type,
+        DocumentType.taxReturn,
+      );
+      expect(
+        classifier.classify('BOARDING PASS\nPNR: ABC123\nFlight No: 6E-204\nGate: 12\nSeat: 14A\nDeparture').type,
+        DocumentType.boardingPass,
+      );
+      expect(
+        classifier.classify('ELECTRICITY BILL\nConsumer No: 123456\nMeter Reading\nUnits consumed: 240 kWh\nDue Date').type,
+        DocumentType.utilityBill,
+      );
+      expect(
+        classifier.classify('CERTIFICATE OF REGISTRATION\nRTO Pune\nChassis No: 123\nVehicle No: MH 12 AB 1234').type,
+        DocumentType.vehicleRc,
+      );
+      expect(
+        classifier.classify('PROVISIONAL CERTIFICATE\nDegree Certificate\nRoll No: 20CS101\nCGPA: 9.1\nUniversity').type,
+        DocumentType.educationCertificate,
+      );
+      expect(
+        classifier.classify('Hello world, nothing special here.').type,
+        DocumentType.general,
+      );
+    });
+  });
 }

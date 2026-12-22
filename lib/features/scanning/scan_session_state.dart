@@ -109,6 +109,7 @@ class ScanSessionState {
     this.analysisMs = 0,
     this.downscaled = false,
     this.visualEngine,
+    this.classification,
   });
 
   final ImportedDocument? document;
@@ -149,6 +150,9 @@ class ScanSessionState {
 
   /// Face/barcode detector that actually ran (null when unavailable).
   final String? visualEngine;
+
+  /// Offline-identified document type (e.g. Aadhaar card, Invoice, Passport).
+  final DocumentClassification? classification;
 
   bool get isText => document?.kind == DocumentKind.text;
   bool get hasDocument => document != null;
@@ -191,6 +195,7 @@ class ScanSessionState {
     int? analysisMs,
     bool? downscaled,
     String? visualEngine,
+    DocumentClassification? classification,
   }) {
     return ScanSessionState(
       document: document ?? this.document,
@@ -219,6 +224,7 @@ class ScanSessionState {
       analysisMs: analysisMs ?? this.analysisMs,
       downscaled: downscaled ?? this.downscaled,
       visualEngine: visualEngine ?? this.visualEngine,
+      classification: classification ?? this.classification,
     );
   }
 }

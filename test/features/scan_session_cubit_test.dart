@@ -162,4 +162,30 @@ void main() {
     await session.analyze();
     expect(services.activity.state.entries.length, 2);
   });
+
+  test('classifies the analyzed document offline', () async {
+    final services = await testServices();
+    final session = services.session..load(_doc());
+    await session.analyze();
+    expect(session.state.classification, isNotNull);
+    expect(session.state.classification!.type, DocumentType.medicalRecord);
+    expect(session.state.classification!.confidence, greaterThan(0.4));
+  });
+
+  test('custom regex redaction covers matching patterns and rejects invalid regex', () async {
+    final services = await testServices();
+    final doc = const DocumentProcessor().fromText(
+      id: 'doc_regex',
+      name: 'ids.txt',
+      text: 'Assigned EMP-10234 and EMP-99881 to the case.',
+      source: ImportSource.paste,
+    );
+    final session = services.session..load(doc);
+    await session.analyze();
+    expect(session.addCustomTerm('[invalid', isRegex: true), -1);
+    expect(session.addCustomTerm(r'EMP-\d{5}', isRegex: true), 2);
+    final out = (await session.applyRedactions())!;
+    expect(out.sanitizedText, isNot(contains('EMP-10234')));
+    expect(out.sanitizedText, isNot(contains('EMP-99881')));
+  });
 }

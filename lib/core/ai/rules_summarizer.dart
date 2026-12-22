@@ -23,38 +23,22 @@ class RulesSummarizer {
   );
   static final _reference = RegExp(r'\b(?:INV|ORD|REF|PO|TXN|BILL)[-/ ]?[A-Z0-9][A-Z0-9\-/]{2,}\b');
 
-  static const _types = <String, List<String>>{
-    'Invoice': ['invoice', 'bill to', 'gst', 'qty', 'amount due', 'subtotal', 'total'],
-    'Bank statement': ['statement', 'closing balance', 'opening balance', 'debit', 'credit', 'transaction'],
-    'Medical record': ['patient', 'diagnosis', 'prescribed', 'hospital', 'doctor', 'dr.', 'discharge', 'follow-up',
-      'treatment', 'clinic', 'dosage', 'medicine', 'uhid', 'symptoms'],
-    'Legal document': ['court', 'petition', 'plaintiff', 'defendant', 'hereby', 'agreement', 'clause', 'case no'],
-    'Identity document': ['government of india', 'date of birth', 'aadhaar', 'passport', 'licence', 'license', 'election commission', 'voter', 'epic', 'abha', 'ayushman'],
-    'Developer log': ['error', 'debug', 'info', 'warn', 'exception', 'api', 'stack', '=', 'http'],
-    'Email': ['from:', 'to:', 'subject:', 'regards', 'dear'],
-    'Chat conversation': [' am', ' pm', 'you:', 'me:', 'sent', 'reply'],
-    'Receipt': ['receipt', 'paid', 'payment received', 'thank you for'],
-  };
+  static String _summaryTypeLabel(DocumentType type) => switch (type) {
+        DocumentType.invoice => 'Invoice',
+        DocumentType.developerLog => 'Developer log',
+        _ => type.label,
+      };
 
   AiSummary summarize(String sanitizedText) {
     final text = sanitizedText.trim();
-    final lower = text.toLowerCase();
     final lines = text
         .split('\n')
         .map((l) => l.trim())
         .where((l) => l.isNotEmpty && !l.startsWith('--- Page'))
         .toList();
 
-    // Document type by keyword score.
-    var bestType = 'Document';
-    var bestScore = 1;
-    _types.forEach((type, words) {
-      final score = words.where(lower.contains).length;
-      if (score > bestScore) {
-        bestScore = score;
-        bestType = type;
-      }
-    });
+    final classified = const DocumentClassifier().classify(text);
+    final bestType = _summaryTypeLabel(classified.type);
 
     final facts = <KeyFact>[];
     final seenFacts = <String>{};

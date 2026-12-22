@@ -16,7 +16,16 @@ class DetectionPreferencesPage extends StatelessWidget {
     final settings = context.watch<SettingsCubit>();
     final disabled = settings.state.disabledCategories;
     return Scaffold(
-      appBar: AppBar(title: const Text('Detection preferences')),
+      appBar: AppBar(
+        title: const Text('Detection preferences'),
+        actions: [
+          if (disabled.isNotEmpty)
+            TextButton(
+              onPressed: () => settings.update((s) => s.copyWith(disabledCategories: const {})),
+              child: const Text('Enable all'),
+            ),
+        ],
+      ),
       body: ListView(
         padding: const EdgeInsets.all(AppSpacing.page),
         children: [

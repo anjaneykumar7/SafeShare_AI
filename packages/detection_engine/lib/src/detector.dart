@@ -1,6 +1,7 @@
 import 'categories.dart';
 import 'checksums.dart';
 import 'finding.dart';
+import 'phone_codes.dart';
 import 'tokens.dart';
 
 /// User-adjustable detection options.
@@ -121,11 +122,18 @@ class DetectionEngine {
     _cards(text, c);
     _aadhaar(text, c);
     _pan(text, c);
+    _taxIds(text, c);
     _passport(text, c);
+    _visaPermit(text, c);
     _drivingLicence(text, c);
     _voterId(text, c);
     _abha(text, c);
+    _nationalIds(text, c);
+    _rationCard(text, c);
+    _employmentIds(text, c);
+    _vehicleNumbers(text, c);
     _ifsc(text, c);
+    _routingCodes(text, c);
     _bankAccounts(text, c);
     _phones(text, c);
     _ipAddresses(text, c);
@@ -239,10 +247,18 @@ class DetectionEngine {
   static (int, int) _trimRange(String text, int start, int end) {
     const trailing = '.,;:)]}>"\'`';
     const leading = '([{<"\'`';
+    const pairs = {'(': ')', '[': ']', '{': '}', '<': '>'};
     while (end > start && (trailing.contains(text[end - 1]) || text[end - 1].trim().isEmpty)) {
+      final ch = text[end - 1];
+      if (ch == ')' || ch == ']' || ch == '}' || ch == '>') {
+        final open = ch == ')' ? '(' : (ch == ']' ? '[' : (ch == '}' ? '{' : '<'));
+        if (text.substring(start, end).contains(open)) break;
+      }
       end--;
     }
     while (start < end && (leading.contains(text[start]) || text[start].trim().isEmpty)) {
+      final close = pairs[text[start]];
+      if (close != null && text.substring(start + 1, end).contains(close)) break;
       start++;
     }
     return (start, end);
@@ -263,6 +279,11 @@ class DetectionEngine {
     (RegExp(r'\bsk-(?:ant-|proj-)?[A-Za-z0-9_\-]{20,}\b'), 'AI provider secret key format'),
     (RegExp(r'\bSG\.[A-Za-z0-9_\-]{22}\.[A-Za-z0-9_\-]{43}\b'), 'SendGrid key format'),
     (RegExp(r'\bSK[0-9a-fA-F]{32}\b'), 'Twilio key format'),
+    (RegExp(r'\bAC[0-9a-fA-F]{32}\b'), 'Twilio account SID format'),
+    (RegExp(r'\brzp_(?:live|test)_[A-Za-z0-9]{14,}\b'), 'Razorpay API key format'),
+    (RegExp(r'\bwhsec_[A-Za-z0-9]{20,}\b'), 'Stripe webhook secret format'),
+    (RegExp(r'\bhf_[A-Za-z0-9]{20,}\b'), 'Hugging Face access token format'),
+    (RegExp(r'\bdop_v1_[0-9a-fA-F]{64}\b'), 'DigitalOcean token format'),
     (RegExp(r'\bnpm_[A-Za-z0-9]{36}\b'), 'npm token format'),
     (RegExp(r'\bya29\.[0-9A-Za-z_\-]{20,}\b'), 'Google OAuth access token format'),
   ];
@@ -441,6 +462,7 @@ class DetectionEngine {
 
   static final _cardRe = RegExp(r'(?<![\d])(?:\d[ \-]?){12,18}\d(?![\d])');
   static final _cardContext = RegExp(r'\b(?:card|visa|mastercard|rupay|amex|debit|credit|cc)\b');
+  static final _cvvRe = RegExp(r'\b(?:cvv2?|cvc2?|cvn|cid|security\s*code)\b\s*[:#=\-]?\s*(\d{3,4})(?![\d])', caseSensitive: false);
 
   static void _cards(String text, List<_Candidate> out) {
     for (final m in _cardRe.allMatches(text)) {
@@ -458,18 +480,24 @@ class DetectionEngine {
             reason: 'Card-like number near card keyword (checksum failed)');
       }
     }
+    for (final m in _cvvRe.allMatches(text)) {
+      _addGroup(out, m, 1, SensitiveCategory.card, 0.93,
+          source: DetectionSource.contextRule, reason: 'Card security code (CVV/CVC)');
+    }
   }
 
   static final _aadhaarRe = RegExp(r'(?<![\d])[2-9]\d{3}[ \-]?\d{4}[ \-]?\d{4}(?![\d])');
   static final _aadhaarContext = RegExp(r'(?:aadhaar|aadhar|adhaar|\buid\b|uidai|आधार)');
   static final _accountContext = RegExp(r'(?:a/c|\bacct\b|account|\bac\s*no)');
+  static final _nonAadhaar12Context = RegExp(r'\b(?:uan|pran|esic|epf|pf\s*no|ration|card\s*no|pds)\b');
 
   static void _aadhaar(String text, List<_Candidate> out) {
     for (final m in _aadhaarRe.allMatches(text)) {
       final v = m.group(0)!;
       final ctx = _hasContext(text, m.start, _aadhaarContext, window: 50);
       final acct = _hasContext(text, m.start, _accountContext, window: 30);
-      if (acct && !ctx) continue; // a 12-digit account number, not an Aadhaar
+      final otherId = _hasContext(text, m.start, _nonAadhaar12Context, window: 30);
+      if ((acct || otherId) && !ctx) continue; // a 12-digit account/UAN/PRAN/ration number, not an Aadhaar
       if (aadhaarValid(v)) {
         final conf = ctx ? 0.99 : 0.9;
         _addGroup(out, m, 0, SensitiveCategory.aadhaar, conf,
@@ -503,6 +531,48 @@ class DetectionEngine {
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Tax & business IDs (GSTIN, TAN, CIN, US EIN)
+  // ---------------------------------------------------------------------------
+
+  static final _gstinRe = RegExp(r'(?<![A-Z0-9])\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z](?![A-Z0-9])');
+  static final _gstinContext = RegExp(r'(?:\bgstin\b|\bgst\s*(?:no|number|id|in)?\b|tax\s*id)');
+  static final _tanRe = RegExp(r'(?<![A-Z0-9])[A-Z]{4}\d{5}[A-Z](?![A-Z0-9])');
+  static final _tanContext = RegExp(r'(?:\btan\b|tax\s*deduction|\btds\b)');
+  static final _cinRe = RegExp(r'(?<![A-Z0-9])[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6}(?![A-Z0-9])');
+  static final _einRe = RegExp(r'(?<![\d\-])\d{2}-\d{7}(?![\d\-])');
+  static final _einContext = RegExp(r'(?:\bein\b|\bfein\b|employer\s*id(?:entification)?|federal\s*tax\s*id)');
+
+  static void _taxIds(String text, List<_Candidate> out) {
+    for (final m in _gstinRe.allMatches(text)) {
+      final v = m.group(0)!;
+      final ctx = _hasContext(text, m.start, _gstinContext, window: 40);
+      if (gstinValid(v)) {
+        _addGroup(out, m, 0, SensitiveCategory.taxId, ctx ? 0.99 : 0.97,
+            checksum: true, reason: 'Indian GSTIN (Mod-36 checksum valid)');
+      } else if (ctx && gstStateCodeValid(v.substring(0, 2))) {
+        _addGroup(out, m, 0, SensitiveCategory.taxId, 0.85,
+            reason: 'GSTIN format near GST label (checksum failed)');
+      }
+    }
+    for (final m in _tanRe.allMatches(text)) {
+      if (_hasContext(text, m.start, _tanContext, window: 40)) {
+        _addGroup(out, m, 0, SensitiveCategory.taxId, 0.94,
+            source: DetectionSource.contextRule, reason: 'Indian TAN near TAN/TDS label');
+      }
+    }
+    for (final m in _cinRe.allMatches(text)) {
+      _addGroup(out, m, 0, SensitiveCategory.taxId, 0.92,
+          reason: 'Indian Corporate Identity Number (CIN)');
+    }
+    for (final m in _einRe.allMatches(text)) {
+      if (_hasContext(text, m.start, _einContext, window: 40)) {
+        _addGroup(out, m, 0, SensitiveCategory.taxId, 0.92,
+            source: DetectionSource.contextRule, reason: 'US Employer Identification Number (EIN)');
+      }
+    }
+  }
+
   static final _passportRe = RegExp(r'(?<![A-Z0-9])[A-Z]{1,2}[ ]?\d{6,8}(?![A-Z0-9])');
   static final _passportContext = RegExp(r'(?:passport|travel document)');
 
@@ -515,16 +585,71 @@ class DetectionEngine {
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // Visa, OCI, residence permit, alien number
+  // ---------------------------------------------------------------------------
+
+  static final _visaLabelRe = RegExp(
+    r'\b(?:visa\s*(?:no\.?|number|id|#)|e-?visa\s*(?:no\.?|number)?|oci\s*(?:card|no\.?|number)?|residence\s*permit\s*(?:no\.?|number|id)?|green\s*card\s*(?:no\.?|number)?|alien\s*(?:registration\s*)?(?:no\.?|number|#)|uscis\s*(?:no\.?|#))\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\-/]{5,18})',
+    caseSensitive: false,
+  );
+  static final _alienNoRe = RegExp(r'(?<![A-Z0-9])A-?\d{3}-?\d{3}-?\d{2,3}(?![A-Z0-9])');
+  static final _alienContext = RegExp(r'(?:\balien\b|\buscis\b|a-?number|green\s*card|immigration)');
+
+  static void _visaPermit(String text, List<_Candidate> out) {
+    for (final m in _visaLabelRe.allMatches(text)) {
+      final v = m.group(1)!;
+      if (!RegExp(r'\d').hasMatch(v)) continue;
+      _addGroup(out, m, 1, SensitiveCategory.visaPermit, 0.91,
+          source: DetectionSource.contextRule, reason: 'Visa, OCI or residence permit number');
+    }
+    for (final m in _alienNoRe.allMatches(text)) {
+      if (_hasContext(text, m.start, _alienContext, window: 40)) {
+        _addGroup(out, m, 0, SensitiveCategory.visaPermit, 0.92,
+            source: DetectionSource.contextRule, reason: 'Alien / USCIS registration number');
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Driving licences (India, UK DVLA, labeled US / generic)
+  // ---------------------------------------------------------------------------
+
   static final _dlRe = RegExp(
     r'(?<![A-Z0-9])[A-Z]{2}[ \-]?\d{2}[ \-]?(?:19|20)\d{2}[ \-]?\d{7}(?![A-Z0-9])',
   );
-  static final _dlContext = RegExp(r'(?:driving|licen[cs]e|\bdl\b)');
+  static final _ukDlRe = RegExp(
+    r'(?<![A-Z0-9])[A-Z9]{5}\d(?:0[1-9]|1[0-2]|5[1-9]|6[0-2])(?:0[1-9]|[12]\d|3[01])\d[A-Z9]{2}\d[A-Z]{2}(?![A-Z0-9])',
+  );
+  static final _dlLabelRe = RegExp(
+    r"\b(?:driver'?s?\s*licen[cs]e|driving\s*licen[cs]e|\bdl\s*(?:no\.?|number|#))\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\- ]{5,19})",
+    caseSensitive: false,
+  );
+  static final _dlContext = RegExp(r'(?:driving|driver|licen[cs]e|\bdl\b|dvla|dmv)');
 
   static void _drivingLicence(String text, List<_Candidate> out) {
     for (final m in _dlRe.allMatches(text)) {
       final ctx = _hasContext(text, m.start, _dlContext, window: 40);
       _addGroup(out, m, 0, SensitiveCategory.drivingLicence, ctx ? 0.95 : 0.8,
           reason: 'Indian driving licence format');
+    }
+    for (final m in _ukDlRe.allMatches(text)) {
+      final ctx = _hasContext(text, m.start, _dlContext, window: 50);
+      _addGroup(out, m, 0, SensitiveCategory.drivingLicence, ctx ? 0.96 : 0.82,
+          reason: 'UK driving licence (DVLA) format');
+    }
+    for (final m in _dlLabelRe.allMatches(text)) {
+      final v = m.group(1)!.trim();
+      final compact = v.replaceAll(RegExp(r'[\s\-]'), '');
+      if (compact.length < 6 || compact.length > 18 || !RegExp(r'\d{4,}').hasMatch(compact)) continue;
+      // Avoid swallowing trailing label words like "DL No: MH12... Valid".
+      final token = RegExp(r'^[A-Z0-9]+(?:[ \-][A-Z0-9]*\d[A-Z0-9]*)*', caseSensitive: false).firstMatch(v);
+      if (token == null) continue;
+      final start = m.start + m.group(0)!.indexOf(token.group(0)!);
+      final trimmed = _trimRange(text, start, start + token.group(0)!.length);
+      if (trimmed.$2 - trimmed.$1 < 6) continue;
+      out.add(_Candidate(SensitiveCategory.drivingLicence, trimmed.$1, trimmed.$2, 0.84,
+          source: DetectionSource.contextRule, reason: 'Driving licence number near its label'));
     }
   }
 
@@ -585,12 +710,261 @@ class DetectionEngine {
     }
   }
 
+  // ---------------------------------------------------------------------------
+  // International National IDs (US SSN/ITIN, UK NINO, SG NRIC/FIN, CA SIN, AU TFN)
+  // ---------------------------------------------------------------------------
+
+  static final _ssnRe = RegExp(r'(?<![\d\-])\d{3}[ \-]\d{2}[ \-]\d{4}(?![\d\-])');
+  static final _ssnCompactRe = RegExp(r'\b(?:ssn|ss#|social\s+security(?:\s*(?:no\.?|number|#))?)\s*[:#\-]?\s*(\d{9})(?![\d])', caseSensitive: false);
+  static final _ssnContext = RegExp(r'(?:\bssn\b|social\s+security|\bss#|taxpayer\s*id|\bitin\b)');
+  static final _ninoRe = RegExp(r'(?<![A-Z0-9])[A-CEGHJ-PR-TW-Z][A-CEGHJ-NPR-TW-Z](?: ?\d{2}){3} ?[A-D](?![A-Z0-9])');
+  static final _ninoContext = RegExp(r'(?:\bnino\b|national\s+insurance|\bni\s*(?:no\.?|number|#|ref)\b|\bhmrc\b)');
+  static final _nricRe = RegExp(r'(?<![A-Z0-9])[STFGM]\d{7}[A-Z](?![A-Z0-9])');
+  static final _nricContext = RegExp(r'(?:\bnric\b|\bfin\b|singapore\s+id|identity\s+card)');
+  static final _sinRe = RegExp(r'(?<![\d\-])\d{3}[ \-]?\d{3}[ \-]?\d{3}(?![\d\-])');
+  static final _sinContext = RegExp(r'(?:\bsin\b|social\s+insurance)');
+  static final _tfnRe = RegExp(r'(?<![\d\-])\d{3}[ \-]?\d{3}[ \-]?\d{2,3}(?![\d\-])');
+  static final _tfnContext = RegExp(r'(?:\btfn\b|tax\s+file\s*(?:no\.?|number))');
+  static final _genericNidRe = RegExp(
+    r'\b(?:national\s+id(?:entity)?(?:\s*(?:no\.?|number|card|#))?|citizen\s*id|civil\s*id|emirates\s*id|nid\s*(?:no\.?|number|#))\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\- ]{5,20})',
+    caseSensitive: false,
+  );
+  static final _emiratesIdRe = RegExp(r'(?<![\d\-])784-\d{4}-\d{7}-\d(?![\d\-])');
+
+  static void _nationalIds(String text, List<_Candidate> out) {
+    // US SSN / ITIN
+    for (final m in _ssnRe.allMatches(text)) {
+      final v = m.group(0)!;
+      final ctx = _hasContext(text, m.start, _ssnContext, window: 45);
+      final isItin = RegExp(r'^9\d{2}[ \-](?:[56]\d|[789]\d)').hasMatch(v);
+      if (ssnStructureValid(v)) {
+        // Dashed 3-2-4 matches are strong with context or hyphens.
+        final hasHyphen = v.contains('-');
+        if (ctx || hasHyphen) {
+          _addGroup(out, m, 0, SensitiveCategory.nationalId, ctx ? 0.98 : 0.84,
+              reason: ctx ? 'US Social Security Number (SSN)' : 'US SSN format (AAA-GG-SSSS)');
+        }
+      } else if (ctx && isItin) {
+        _addGroup(out, m, 0, SensitiveCategory.nationalId, 0.94,
+            source: DetectionSource.contextRule, reason: 'US ITIN number');
+      } else if (ctx) {
+        _addGroup(out, m, 0, SensitiveCategory.nationalId, 0.72,
+            source: DetectionSource.contextRule, reason: 'SSN-like number near SSN label');
+      }
+    }
+    for (final m in _ssnCompactRe.allMatches(text)) {
+      if (ssnStructureValid(m.group(1)!)) {
+        _addGroup(out, m, 1, SensitiveCategory.nationalId, 0.95,
+            source: DetectionSource.contextRule, reason: 'US Social Security Number (SSN)');
+      }
+    }
+    // UK National Insurance Number (NINO)
+    for (final m in _ninoRe.allMatches(text)) {
+      final v = m.group(0)!;
+      if (!ninoStructureValid(v)) continue;
+      final ctx = _hasContext(text, m.start, _ninoContext, window: 45);
+      final spaced = v.contains(' ');
+      if (ctx) {
+        _addGroup(out, m, 0, SensitiveCategory.nationalId, 0.96,
+            source: DetectionSource.contextRule, reason: 'UK National Insurance Number (NINO)');
+      } else if (spaced) {
+        _addGroup(out, m, 0, SensitiveCategory.nationalId, 0.8,
+            reason: 'UK National Insurance Number format');
+      }
+    }
+    // Singapore NRIC / FIN (official Mod-11 check letter)
+    for (final m in _nricRe.allMatches(text)) {
+      final v = m.group(0)!;
+      if (!nricValid(v)) continue;
+      final ctx = _hasContext(text, m.start, _nricContext, window: 45);
+      _addGroup(out, m, 0, SensitiveCategory.nationalId, ctx ? 0.99 : 0.92,
+          checksum: true, reason: 'Singapore NRIC / FIN (Mod-11 checksum valid)');
+    }
+    // Canadian Social Insurance Number (Luhn checksum + context)
+    for (final m in _sinRe.allMatches(text)) {
+      if (!_hasContext(text, m.start, _sinContext, window: 40)) continue;
+      final v = m.group(0)!;
+      if (sinValid(v)) {
+        _addGroup(out, m, 0, SensitiveCategory.nationalId, 0.96,
+            checksum: true, source: DetectionSource.contextRule,
+            reason: 'Canadian SIN (Luhn checksum valid)');
+      } else {
+        _addGroup(out, m, 0, SensitiveCategory.nationalId, 0.72,
+            source: DetectionSource.contextRule, reason: 'SIN-like number near SIN label');
+      }
+    }
+    // Australian Tax File Number (ATO Mod-11 checksum + context)
+    for (final m in _tfnRe.allMatches(text)) {
+      if (!_hasContext(text, m.start, _tfnContext, window: 40)) continue;
+      final v = m.group(0)!;
+      if (tfnValid(v)) {
+        _addGroup(out, m, 0, SensitiveCategory.nationalId, 0.96,
+            checksum: true, source: DetectionSource.contextRule,
+            reason: 'Australian Tax File Number (Mod-11 checksum valid)');
+      }
+    }
+    // UAE Emirates ID (784-YYYY-NNNNNNN-C)
+    for (final m in _emiratesIdRe.allMatches(text)) {
+      _addGroup(out, m, 0, SensitiveCategory.nationalId, 0.97,
+          reason: 'UAE Emirates ID format');
+    }
+    // Generic labeled national ID (fallback for other countries)
+    for (final m in _genericNidRe.allMatches(text)) {
+      final raw = m.group(1)!.trim();
+      final token = RegExp(r'^[A-Z0-9]+(?:[ \-][A-Z0-9]*\d[A-Z0-9]*)*', caseSensitive: false).firstMatch(raw);
+      if (token == null) continue;
+      final val = token.group(0)!;
+      if (!RegExp(r'\d{4,}').hasMatch(val.replaceAll(RegExp(r'[\s\-]'), ''))) continue;
+      final start = m.start + m.group(0)!.indexOf(val);
+      final t = _trimRange(text, start, start + val.length);
+      if (t.$2 - t.$1 < 6) continue;
+      out.add(_Candidate(SensitiveCategory.nationalId, t.$1, t.$2, 0.88,
+          source: DetectionSource.contextRule, reason: 'National ID number near its label'));
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Ration card & Employment / Social Security IDs (UAN, EPF, ESIC, PRAN)
+  // ---------------------------------------------------------------------------
+
+  static final _rationRe = RegExp(
+    r'\b(?:ration\s*card(?:\s*(?:no\.?|number|id|#))?|nfsa\s*(?:no\.?|id)?|pds\s*(?:card|no\.?|id)|bpl\s*(?:card|no\.?)|apl\s*(?:card|no\.?))\s*[:#\-]?\s*([A-Z0-9][A-Z0-9\-/]{5,20})',
+    caseSensitive: false,
+  );
+
+  static void _rationCard(String text, List<_Candidate> out) {
+    for (final m in _rationRe.allMatches(text)) {
+      if (!RegExp(r'\d{4,}').hasMatch(m.group(1)!)) continue;
+      _addGroup(out, m, 1, SensitiveCategory.rationCard, 0.9,
+          source: DetectionSource.contextRule, reason: 'Ration card number near its label');
+    }
+  }
+
+  static final _uanRe = RegExp(
+    r'\b(?:uan(?:\s*(?:no\.?|number|id|#))?|universal\s+account\s+(?:no\.?|number))\s*[:#\-]?\s*(1\d{11}|[1-9]\d{11})(?![\d])',
+    caseSensitive: false,
+  );
+  static final _epfMemberRe = RegExp(
+    r'(?<![A-Z0-9/])[A-Z]{2}/[A-Z]{3}/\d{5,7}/\d{3}/\d{5,7}(?![A-Z0-9/])',
+  );
+  static final _epfLabelRe = RegExp(
+    r'\b(?:epf|pf)\s*(?:a/c|account|member)?\s*(?:no\.?|number|id|#)\s*[:#\-]?\s*([A-Z]{2}/?[A-Z0-9/]{8,26})',
+    caseSensitive: false,
+  );
+  static final _esicRe = RegExp(
+    r'\b(?:esic|esi|ip)\s*(?:no\.?|number|id|#)\s*[:#\-]?\s*(\d{10}|\d{17})(?![\d])',
+    caseSensitive: false,
+  );
+  static final _pranRe = RegExp(
+    r'\bpran\s*(?:no\.?|number|id|#)?\s*[:#\-]?\s*(\d{12})(?![\d])',
+    caseSensitive: false,
+  );
+
+  static void _employmentIds(String text, List<_Candidate> out) {
+    for (final m in _uanRe.allMatches(text)) {
+      _addGroup(out, m, 1, SensitiveCategory.employmentId, 0.95,
+          source: DetectionSource.contextRule, reason: 'EPFO Universal Account Number (UAN)');
+    }
+    for (final m in _epfMemberRe.allMatches(text)) {
+      _addGroup(out, m, 0, SensitiveCategory.employmentId, 0.93,
+          reason: 'EPF / PF member ID format');
+    }
+    for (final m in _epfLabelRe.allMatches(text)) {
+      if (!RegExp(r'\d{4,}').hasMatch(m.group(1)!)) continue;
+      _addGroup(out, m, 1, SensitiveCategory.employmentId, 0.89,
+          source: DetectionSource.contextRule, reason: 'EPF / PF account number near its label');
+    }
+    for (final m in _esicRe.allMatches(text)) {
+      _addGroup(out, m, 1, SensitiveCategory.employmentId, 0.91,
+          source: DetectionSource.contextRule, reason: 'ESIC / insured person number');
+    }
+    for (final m in _pranRe.allMatches(text)) {
+      _addGroup(out, m, 1, SensitiveCategory.employmentId, 0.95,
+          source: DetectionSource.contextRule, reason: 'NPS Permanent Retirement Account Number (PRAN)');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Vehicle registration numbers & ISO 3779 VIN
+  // ---------------------------------------------------------------------------
+
+  static final _indianVehRe = RegExp(
+    r'(?<![A-Z0-9])([A-Z]{2})[ \-]?\d{1,2}[ \-]?[A-Z]{1,3}[ \-]?\d{4}(?![A-Z0-9])',
+  );
+  static final _bhVehRe = RegExp(
+    r'(?<![A-Z0-9])(?:2[1-9]|[3-9]\d)[ \-]?BH[ \-]?\d{4}[ \-]?[A-HJ-NP-Z]{2}(?![A-Z0-9])',
+  );
+  static final _vehContext = RegExp(
+    r'(?:vehicle|reg(?:istration|\.?)\s*no|rc\s*no|car\s*no|bike\s*no|plate|fastag|challan|rto|motor|vahan)',
+  );
+  static final _vinRe = RegExp(r'(?<![A-Z0-9])[A-HJ-NPR-Z0-9]{17}(?![A-Z0-9])');
+  static final _vinContext = RegExp(r'(?:\bvin\b|chassis|frame\s*no|vehicle\s+identification)');
+
+  static void _vehicleNumbers(String text, List<_Candidate> out) {
+    for (final m in _indianVehRe.allMatches(text)) {
+      final state = m.group(1)!;
+      if (!indianVehicleStateValid(state)) continue;
+      final v = m.group(0)!;
+      final ctx = _hasContext(text, m.start, _vehContext, window: 45);
+      final hasSep = v.contains(' ') || v.contains('-');
+      // Require separator or context so compact random codes don't trigger.
+      if (ctx || hasSep) {
+        _addGroup(out, m, 0, SensitiveCategory.vehicleNumber, ctx ? 0.94 : 0.8,
+            reason: 'Indian vehicle registration number ($state)');
+      }
+    }
+    for (final m in _bhVehRe.allMatches(text)) {
+      _addGroup(out, m, 0, SensitiveCategory.vehicleNumber, 0.92,
+          reason: 'Indian BH-series vehicle registration number');
+    }
+    for (final m in _vinRe.allMatches(text)) {
+      final v = m.group(0)!;
+      if (!RegExp(r'\d').hasMatch(v) || !RegExp(r'[A-Z]').hasMatch(v)) continue;
+      final ctx = _hasContext(text, m.start, _vinContext, window: 40);
+      if (vinValid(v)) {
+        _addGroup(out, m, 0, SensitiveCategory.vehicleNumber, ctx ? 0.98 : 0.88,
+            checksum: true, reason: 'Vehicle Identification Number / VIN (ISO 3779 valid)');
+      } else if (ctx) {
+        _addGroup(out, m, 0, SensitiveCategory.vehicleNumber, 0.82,
+            source: DetectionSource.contextRule, reason: 'VIN / chassis number near its label');
+      }
+    }
+  }
+
   static final _ifscRe = RegExp(r'(?<![A-Z0-9])[A-Z]{4}0[A-Z0-9]{6}(?![A-Z0-9])');
 
   static void _ifsc(String text, List<_Candidate> out) {
     for (final m in _ifscRe.allMatches(text)) {
       final ctx = _hasContext(text, m.start, RegExp(r'(?:ifsc|branch|bank)'), window: 40);
       _addGroup(out, m, 0, SensitiveCategory.ifsc, ctx ? 0.97 : 0.85, reason: 'IFSC code format');
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // SWIFT / BIC & US ABA Routing Numbers
+  // ---------------------------------------------------------------------------
+
+  static final _swiftRe = RegExp(r'(?<![A-Z0-9])[A-Z]{4}[A-Z]{2}[A-Z0-9]{2}(?:[A-Z0-9]{3})?(?![A-Z0-9])');
+  static final _swiftContext = RegExp(r'(?:\bswift\b|\bbic\b|swift/bic|bank\s+identifier\s+code)');
+  static final _abaRe = RegExp(r'(?<![\d])\d{9}(?![\d])');
+  static final _abaContext = RegExp(r'(?:routing(?:\s*(?:no\.?|number|#))?|\baba\b|\brtn\b|transit\s*no)');
+
+  static void _routingCodes(String text, List<_Candidate> out) {
+    for (final m in _swiftRe.allMatches(text)) {
+      if (!_hasContext(text, m.start, _swiftContext, window: 35)) continue;
+      final v = m.group(0)!;
+      // Avoid flagging ordinary English words like "PASSWORD" near "SWIFT".
+      if (v.length == 8 && !RegExp(r'\d').hasMatch(v) && v == v.toLowerCase()) continue;
+      _addGroup(out, m, 0, SensitiveCategory.routingCode, 0.93,
+          source: DetectionSource.contextRule, reason: 'SWIFT / BIC bank code');
+    }
+    for (final m in _abaRe.allMatches(text)) {
+      if (!_hasContext(text, m.start, _abaContext, window: 35)) continue;
+      if (abaRoutingValid(m.group(0)!)) {
+        _addGroup(out, m, 0, SensitiveCategory.routingCode, 0.95,
+            checksum: true, source: DetectionSource.contextRule,
+            reason: 'US ABA routing number (checksum valid)');
+      }
     }
   }
 
@@ -615,31 +989,104 @@ class DetectionEngine {
   }
 
   // ---------------------------------------------------------------------------
-  // Phones, network, location
+  // Phones (with country-code identification), network, location
   // ---------------------------------------------------------------------------
 
-  static final _indianMobile = RegExp(r'(?<![\d+])(?:(?:\+|00)91[ \-]?|0)?[6-9](?:[ \-]?\d){9}(?![\d])');
-  static final _intlPhone = RegExp(r'(?<![\d+])\+[1-9]\d{0,2}[ \-.]?(?:\(?\d{1,4}\)?[ \-.]?){1,4}\d{2,4}(?![\d])');
-  static final _landline = RegExp(r'(?<![\d])(?:\(?0\d{2,4}\)?[ \-]?)\d{6,8}(?![\d])');
-  static final _phoneContext =
-      RegExp(r'(?:phone|\bph\b|tel|mobile|\bmob\b|cell|contact|call|whatsapp|फोन)');
+  static const _phoneSep = r'[ \-.\u2013\u2014\u2212/]';
+  static final _indianMobile = RegExp(
+    '(?<![\\d+])(?:(?:\\+|00)91$_phoneSep?|0)?[6-9](?:$_phoneSep?\\d){9}(?![\\d])',
+  );
+  static final _indianMobileNoPlus = RegExp(
+    '(?<![\\d+])91$_phoneSep[6-9](?:$_phoneSep?\\d){9}(?![\\d])',
+  );
+  // Matches: +CC ..., (+CC) ..., 00CC ... (or 00 CC ...) with optional (0) trunk or (area) codes
+  static final _intlPhone = RegExp(
+    '(?<![\\d+])(?:\\(\\+[1-9]\\d{0,2}\\)|\\+[1-9]\\d{0,2}|00$_phoneSep?[1-9]\\d{0,2})$_phoneSep?(?:\\(\\d{1,5}\\)$_phoneSep?)?(?:\\d{1,5}$_phoneSep?){1,5}\\d{2,4}(?![\\d])',
+  );
+  static final _telOrWaPhone = RegExp(
+    r'(?:tel:|(?:https?://)?wa\.me/)(\+?\d[\d\- ]{7,16}\d)',
+    caseSensitive: false,
+  );
+  static final _landline = RegExp(
+    '(?<![\\d])(?:\\(?0\\d{2,4}\\)?$_phoneSep?)\\d{6,8}(?![\\d])',
+  );
+  static final _nanpLocal = RegExp(
+    '(?<![\\d+])(?:\\([2-9]\\d{2}\\)$_phoneSep?|[2-9]\\d{2}$_phoneSep)[2-9]\\d{2}$_phoneSep\\d{4}(?![\\d])',
+  );
+  static final _intlLocalMobile = RegExp(
+    '(?<![\\d+])0(?:7\\d{3}|4\\d{2})$_phoneSep?\\d{3}$_phoneSep?\\d{3}(?![\\d])',
+  );
+  static final _phoneContext = RegExp(
+    r'(?:phone|\bph\b|tel|telephone|mobile|\bmob\b|cell|contact|call|whatsapp|\bwa\b|fax|helpline|hotline|फोन|मोबाइल)',
+  );
+
+  static bool _allSameDigit(String d) => d.isNotEmpty && RegExp(r'^(\d)\1+$').hasMatch(d);
+  static bool _looksLikeMoneyPrefix(String text, int start) =>
+      start > 0 && r'$€£₹¥'.contains(text[start - 1]);
+  static bool _looksLikeDate(String v) =>
+      RegExp(r'^(?:00)?(?:19|20)\d{2}[\-./](?:0[1-9]|1[0-2])[\-./](?:0[1-9]|[12]\d|3[01])$').hasMatch(v.trim());
 
   static void _phones(String text, List<_Candidate> out) {
     for (final m in _indianMobile.allMatches(text)) {
+      final raw = m.group(0)!;
+      final d = digitsOnly(raw);
+      if (d.length < 10 || d.length > 14 || _allSameDigit(d)) continue;
+      if (_looksLikeMoneyPrefix(text, m.start)) continue;
+      final ctx = _hasContext(text, m.start, _phoneContext, window: 35);
+      final hasCc = raw.startsWith('+') || raw.startsWith('00');
+      _addGroup(out, m, 0, SensitiveCategory.phone, ctx ? 0.96 : (hasCc ? 0.92 : 0.88),
+          reason: hasCc ? 'Indian mobile number (+91, India)' : 'Indian mobile number format');
+    }
+    for (final m in _indianMobileNoPlus.allMatches(text)) {
       final d = digitsOnly(m.group(0)!);
-      if (d.length < 10 || d.length > 13) continue;
-      final ctx = _hasContext(text, m.start, _phoneContext, window: 30);
-      _addGroup(out, m, 0, SensitiveCategory.phone, ctx ? 0.96 : 0.88,
-          reason: 'Indian mobile number format');
+      if (d.length != 12 || _allSameDigit(d)) continue;
+      final ctx = _hasContext(text, m.start, _phoneContext, window: 35);
+      _addGroup(out, m, 0, SensitiveCategory.phone, ctx ? 0.97 : 0.9,
+          reason: 'Indian mobile number (91, India)');
     }
     for (final m in _intlPhone.allMatches(text)) {
-      final d = digitsOnly(m.group(0)!);
-      if (d.length < 8 || d.length > 15) continue;
-      _addGroup(out, m, 0, SensitiveCategory.phone, 0.85, reason: 'International phone format');
+      final raw = m.group(0)!;
+      if (_looksLikeMoneyPrefix(text, m.start) || _looksLikeDate(raw)) continue;
+      final d = digitsOnly(raw);
+      final is00 = raw.startsWith('00');
+      final coreDigits = is00 ? d.substring(2) : d;
+      if (coreDigits.length < 8 || coreDigits.length > 15 || _allSameDigit(coreDigits)) continue;
+      // Avoid matching bare currency/math decimals like "+12345678.90".
+      if (RegExp(r'\.\d{2}$').hasMatch(raw) && !raw.contains(' ') && !raw.contains('-')) continue;
+      final country = identifyPhoneCountry(raw);
+      // For `00...` without `+`, require a known calling code or phone context.
+      final ctx = _hasContext(text, m.start, _phoneContext, window: 35);
+      if (is00 && country == null && !ctx) continue;
+      final conf = country != null ? (ctx ? 0.97 : 0.91) : (ctx ? 0.9 : 0.83);
+      final reason = country != null
+          ? 'International phone number (${country.dialCode}, ${country.name})'
+          : 'International phone format';
+      _addGroup(out, m, 0, SensitiveCategory.phone, conf, reason: reason);
+    }
+    for (final m in _telOrWaPhone.allMatches(text)) {
+      final raw = m.group(0)!;
+      final country = identifyPhoneCountry(raw);
+      final reason = country != null
+          ? 'Phone link (${country.dialCode}, ${country.name})'
+          : 'Phone / WhatsApp link';
+      _addGroup(out, m, 1, SensitiveCategory.phone, 0.94, reason: reason);
     }
     for (final m in _landline.allMatches(text)) {
-      if (_hasContext(text, m.start, _phoneContext, window: 30)) {
-        _addGroup(out, m, 0, SensitiveCategory.phone, 0.8, reason: 'Phone number near phone keyword');
+      if (_hasContext(text, m.start, _phoneContext, window: 35)) {
+        _addGroup(out, m, 0, SensitiveCategory.phone, 0.82,
+            reason: 'Phone number near phone keyword');
+      }
+    }
+    for (final m in _nanpLocal.allMatches(text)) {
+      if (_hasContext(text, m.start, _phoneContext, window: 35)) {
+        _addGroup(out, m, 0, SensitiveCategory.phone, 0.88,
+            reason: 'US / Canada phone number near phone keyword');
+      }
+    }
+    for (final m in _intlLocalMobile.allMatches(text)) {
+      if (_hasContext(text, m.start, _phoneContext, window: 35)) {
+        _addGroup(out, m, 0, SensitiveCategory.phone, 0.84,
+            reason: 'Mobile number near phone keyword');
       }
     }
   }
@@ -1107,11 +1554,14 @@ class DetectionEngine {
   }
 
   // ---------------------------------------------------------------------------
-  // Passport machine-readable zone (ICAO 9303 TD3)
+  // Machine-readable zone (ICAO 9303 TD3 passports, TD2 visas, TD1 ID cards)
   // ---------------------------------------------------------------------------
 
   static final _mrzLine2 = RegExp(r'^([A-Z0-9<]{9})([0-9O])([A-Z<]{3})([0-9O]{6})([0-9O])([MFX<])([0-9O]{6})([0-9O])');
-  static final _mrzLine1 = RegExp(r'^P[A-Z<][A-Z<]{3}([A-Z<]{5,})$');
+  static final _mrzLine1 = RegExp(r'^([PVIAC])[A-Z<]([A-Z<]{3})([A-Z<]{5,})$');
+  static final _mrzTd1Line1 = RegExp(r'^([IAC][A-Z<])([A-Z<]{3})([A-Z0-9<]{9})([0-9O])[A-Z0-9<]{15}$');
+  static final _mrzTd1Line2 = RegExp(r'^([0-9O]{6})([0-9O])([MFX<])([0-9O]{6})([0-9O])([A-Z<]{3})[A-Z0-9<]{11}([0-9O])$');
+  static final _mrzTd1Line3 = RegExp(r'^([A-Z<]{5,})$');
   static const _monthNames = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 
   static String _mrzCompact(String line) =>
@@ -1119,45 +1569,17 @@ class DetectionEngine {
 
   static void _mrz(String text, List<_Candidate> out) {
     final lines = _lines(text);
-    for (var li = 0; li < lines.length; li++) {
-      final (s, e) = lines[li];
-      final compact = _mrzCompact(text.substring(s, e));
-      if (compact.length < 28) continue;
-      final m = _mrzLine2.firstMatch(compact);
-      if (m == null) continue;
-      String num(String v) => v.replaceAll('O', '0');
-      final docNo = m.group(1)!;
-      final checks = [
-        mrzCheckDigit(docNo) == int.parse(num(m.group(2)!)),
-        mrzCheckDigit(num(m.group(4)!)) == int.parse(num(m.group(5)!)),
-        mrzCheckDigit(num(m.group(7)!)) == int.parse(num(m.group(8)!)),
-      ];
-      if (checks.where((c) => c).length < 2) continue; // tolerate one OCR error
+    String num(String v) => v.replaceAll('O', '0');
 
-      final mrzSpans = <(int, int)>[];
-      void addLine(int i) {
-        final t = _trimRange(text, lines[i].$1, lines[i].$2);
-        mrzSpans.add(t);
-        out.add(_Candidate(SensitiveCategory.passport, t.$1, t.$2, 0.99,
-            checksum: true, reason: 'Passport machine-readable zone (ICAO 9303 check digits valid)'));
-      }
-
-      addLine(li);
-      String? surname;
-      var givenNames = <String>[];
-      if (li > 0) {
-        final l1 = _mrzCompact(text.substring(lines[li - 1].$1, lines[li - 1].$2));
-        final m1 = _mrzLine1.firstMatch(l1);
-        if (m1 != null) {
-          addLine(li - 1);
-          final parts = m1.group(1)!.split('<<');
-          surname = parts.first.replaceAll('<', ' ').trim();
-          if (parts.length > 1) {
-            givenNames = parts[1].split('<').where((x) => x.length >= 2).toList();
-          }
-        }
-      }
-
+    void propagateMrzValues({
+      required List<(int, int)> mrzSpans,
+      required String number,
+      required SensitiveCategory docCategory,
+      required String docLabel,
+      required String dobRaw,
+      String? surname,
+      List<String> givenNames = const [],
+    }) {
       bool insideMrz(int start) => mrzSpans.any((sp) => start >= sp.$1 && start < sp.$2);
       void findValue(String value, SensitiveCategory category, String reason) {
         if (value.length < 2) return;
@@ -1168,8 +1590,7 @@ class DetectionEngine {
         }
       }
 
-      final number = docNo.replaceAll('<', '');
-      findValue(number, SensitiveCategory.passport, 'Passport number confirmed by the MRZ');
+      findValue(number, docCategory, '$docLabel number confirmed by the MRZ');
       if (surname != null && surname.isNotEmpty) {
         for (final part in surname.split(' ')) {
           findValue(part, SensitiveCategory.personalName, 'Surname confirmed by the MRZ');
@@ -1178,7 +1599,7 @@ class DetectionEngine {
       for (final g in givenNames) {
         findValue(g, SensitiveCategory.personalName, 'Given name confirmed by the MRZ');
       }
-      final dob = num(m.group(4)!);
+      final dob = num(dobRaw);
       final yy = int.parse(dob.substring(0, 2));
       final mm = int.parse(dob.substring(2, 4));
       final dd = dob.substring(4, 6);
@@ -1190,6 +1611,122 @@ class DetectionEngine {
         for (final f in ['$dd/$m2/$yyyy', '$dd-$m2-$yyyy', '$dd.$m2.$yyyy', '$dd $mon $yyyy', '$yyyy-$m2-$dd']) {
           findValue(f, SensitiveCategory.dateOfBirth, 'Date of birth confirmed by the MRZ');
         }
+      }
+    }
+
+    for (var li = 0; li < lines.length; li++) {
+      final (s, e) = lines[li];
+      final compact = _mrzCompact(text.substring(s, e));
+      if (compact.length < 28) continue;
+
+      // 1. TD3 (passport) and TD2 (visa / travel document): 2 lines
+      final m = _mrzLine2.firstMatch(compact);
+      if (m != null) {
+        final docNo = m.group(1)!;
+        final checks = [
+          mrzCheckDigit(docNo) == int.parse(num(m.group(2)!)),
+          mrzCheckDigit(num(m.group(4)!)) == int.parse(num(m.group(5)!)),
+          mrzCheckDigit(num(m.group(7)!)) == int.parse(num(m.group(8)!)),
+        ];
+        if (checks.where((c) => c).length >= 2) {
+          var docCategory = SensitiveCategory.passport;
+          var docLabel = 'Passport';
+          final mrzSpans = <(int, int)>[];
+          String? surname;
+          var givenNames = <String>[];
+
+          if (li > 0) {
+            final l1 = _mrzCompact(text.substring(lines[li - 1].$1, lines[li - 1].$2));
+            final m1 = _mrzLine1.firstMatch(l1);
+            if (m1 != null) {
+              final docType = m1.group(1)!;
+              if (docType == 'V') {
+                docCategory = SensitiveCategory.visaPermit;
+                docLabel = 'Visa';
+              } else if (docType == 'I' || docType == 'A' || docType == 'C') {
+                docCategory = SensitiveCategory.nationalId;
+                docLabel = 'ID card';
+              }
+              final t1 = _trimRange(text, lines[li - 1].$1, lines[li - 1].$2);
+              mrzSpans.add(t1);
+              out.add(_Candidate(docCategory, t1.$1, t1.$2, 0.99,
+                  checksum: true,
+                  reason: '$docLabel machine-readable zone (ICAO 9303 check digits valid)'));
+              final parts = m1.group(3)!.split('<<');
+              surname = parts.first.replaceAll('<', ' ').trim();
+              if (parts.length > 1) {
+                givenNames = parts[1].split('<').where((x) => x.length >= 2).toList();
+              }
+            }
+          }
+          final t2 = _trimRange(text, s, e);
+          mrzSpans.add(t2);
+          out.add(_Candidate(docCategory, t2.$1, t2.$2, 0.99,
+              checksum: true,
+              reason: '$docLabel machine-readable zone (ICAO 9303 check digits valid)'));
+          propagateMrzValues(
+            mrzSpans: mrzSpans,
+            number: docNo.replaceAll('<', ''),
+            docCategory: docCategory,
+            docLabel: docLabel,
+            dobRaw: m.group(4)!,
+            surname: surname,
+            givenNames: givenNames,
+          );
+          continue;
+        }
+      }
+
+      // 2. TD1 (3-line national ID cards & residence permits, 30 chars/line)
+      if (li >= 1 && compact.length == 30) {
+        final m2 = _mrzTd1Line2.firstMatch(compact);
+        if (m2 == null) continue;
+        final prev1 = _mrzCompact(text.substring(lines[li - 1].$1, lines[li - 1].$2));
+        final m1 = prev1.length == 30 ? _mrzTd1Line1.firstMatch(prev1) : null;
+        if (m1 == null) continue;
+        final docNo = m1.group(3)!;
+        final checks = [
+          mrzCheckDigit(docNo) == int.parse(num(m1.group(4)!)),
+          mrzCheckDigit(num(m2.group(1)!)) == int.parse(num(m2.group(2)!)),
+          mrzCheckDigit(num(m2.group(4)!)) == int.parse(num(m2.group(5)!)),
+        ];
+        if (checks.where((c) => c).length < 2) continue;
+
+        final isResidence = m1.group(1)!.startsWith('I') == false && m1.group(1)!.startsWith('A');
+        final docCategory = isResidence ? SensitiveCategory.visaPermit : SensitiveCategory.nationalId;
+        final docLabel = isResidence ? 'Residence permit' : 'ID card';
+        final mrzSpans = <(int, int)>[];
+        void addTd1Line(int idx) {
+          final t = _trimRange(text, lines[idx].$1, lines[idx].$2);
+          mrzSpans.add(t);
+          out.add(_Candidate(docCategory, t.$1, t.$2, 0.99,
+              checksum: true, reason: '$docLabel TD1 machine-readable zone (ICAO 9303 valid)'));
+        }
+
+        addTd1Line(li - 1);
+        addTd1Line(li);
+        String? surname;
+        var givenNames = <String>[];
+        if (li + 1 < lines.length) {
+          final next = _mrzCompact(text.substring(lines[li + 1].$1, lines[li + 1].$2));
+          if (next.length >= 20 && _mrzTd1Line3.hasMatch(next)) {
+            addTd1Line(li + 1);
+            final parts = next.split('<<');
+            surname = parts.first.replaceAll('<', ' ').trim();
+            if (parts.length > 1) {
+              givenNames = parts[1].split('<').where((x) => x.length >= 2).toList();
+            }
+          }
+        }
+        propagateMrzValues(
+          mrzSpans: mrzSpans,
+          number: docNo.replaceAll('<', ''),
+          docCategory: docCategory,
+          docLabel: docLabel,
+          dobRaw: m2.group(1)!,
+          surname: surname,
+          givenNames: givenNames,
+        );
       }
     }
   }
